@@ -6,7 +6,9 @@ row id leads the Obligation cell and the milestone closes it.
 Status: `[open]` is unbuilt, and every test cell says `(to be written)` because no code or test exists. `[ok]` is reserved for a row
 whose named test exists and passed. In the Anchor column, "found by search, not read in full" means a `primarysource` search
 returned the section; "sections to be read" means the row's detail must be checked against the text before it is built;
-"absent" means no collection holds the document. No field, number or section here comes from memory.
+"absent" means no collection holds the document. After the M0 reading pass (2026-12-19) an anchor marked "(read)" names sections
+whose text was read through the `openspecs` tools, and "not read" names sections the row needs that were not; `docs/sources.md`
+holds the full record. No field, number or section here comes from memory.
 
 ## Milestones
 
@@ -27,34 +29,34 @@ returned the section; "sections to be read" means the row's detail must be check
 | [open] | `src.gaps`: record the sources `primarysource` lacks (MS-CIFS, MS-SMB, MS-DFSC pages) and what each blocks (M0) | docs/sources.md | (to be written) |
 | [open] | `kit.link`: the workspace builds against `cryptokit` and uses one public type of it (M0) | PLAN.md layering | (to be written) |
 | [open] | `kit.stubs`: every `[open]` row has an ignored test stub that names it (M0) | this file | (to be written) |
-| [open] | `hdr.sync`: SMB2 packet header, sync and async forms, credit fields, and the transform header discriminated by protocol id (M1) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `neg.ctx`: negotiate contexts, including the pre-authentication integrity, encryption, signing and netname contexts, and unknown contexts skipped without error (M1) | MS-SMB2 2.2.3.1.4 (found by search, not read in full) | (to be written) |
-| [open] | `neg.codec`: NEGOTIATE request and response codec for dialects 2.0.2, 2.1, 3.0, 3.0.2, 3.1.1 (M1) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `sess.codec`: SESSION_SETUP and LOGOFF codec carrying an opaque security blob (M1) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `tree.codec`: TREE_CONNECT and TREE_DISCONNECT codec (M1) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `create.codec`: CREATE request and response, create contexts as opaque tagged blobs, desired access and share access flags (M1) | MS-SMB2; MS-FSCC (sections to be read) | (to be written) |
-| [open] | `read.codec`: READ request and response, length and offset bounds checked against the caller's buffer (M1) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `qdir.codec`: QUERY_DIRECTORY codec and the FSCC directory information classes the CLI needs, names as UTF-16 with lossless handling of unpaired surrogates (M1) | MS-SMB2; MS-FSCC (sections to be read) | (to be written) |
-| [open] | `qinfo.codec`: QUERY_INFO codec for file, filesystem and security information classes, security descriptors as opaque bytes first (M1) | MS-SMB2; MS-FSCC; MS-DTYP (sections to be read) | (to be written) |
-| [open] | `ioctl.codec`: IOCTL codec for the FSCTL codes the client uses (pipe transceive, DFS referral, validate negotiate) (M1) | MS-SMB2; MS-FSCC (sections to be read) | (to be written) |
-| [open] | `close.codec`: CLOSE and ECHO codec (M1) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `err.status`: NTSTATUS and the SMB2 error response body, including STATUS_MORE_PROCESSING_REQUIRED as a state, not an error (M1) | MS-SMB2; MS-ERREF (sections to be read) | (to be written) |
-| [open] | `xform.header`: transform header codec for encrypted messages, nonce and algorithm fields (M1) | MS-SMB2 (sections to be read) | (to be written) |
+| [open] | `hdr.sync`: SMB2 packet header, sync and async forms, credit fields, and the transform header discriminated by protocol id (M1) | MS-SMB2 2.2.1, 2.2.1.1, 2.2.1.2, 2.2.41 (read) | (to be written) |
+| [open] | `neg.ctx`: negotiate contexts, including the pre-authentication integrity, encryption, signing and netname contexts, and unknown contexts skipped without error (M1) | MS-SMB2 2.2.3.1, 2.2.3.1.1, 2.2.3.1.2, 2.2.3.1.4, 2.2.3.1.7 (read); 2.2.3.1.3, 2.2.3.1.5, 2.2.3.1.6 and the response forms 2.2.4.1.x not read; client validation of response contexts 3.2.5.2 (read) | (to be written) |
+| [open] | `neg.codec`: NEGOTIATE request and response codec for dialects 2.0.2, 2.1, 3.0, 3.0.2, 3.1.1 (M1) | MS-SMB2 2.2.3, 2.2.4, 3.2.4.2.2.2, 3.2.5.2 (read) | (to be written) |
+| [open] | `sess.codec`: SESSION_SETUP and LOGOFF codec carrying an opaque security blob (M1) | MS-SMB2 2.2.5, 2.2.6, 2.2.7 (read); 2.2.8 not read | (to be written) |
+| [open] | `tree.codec`: TREE_CONNECT and TREE_DISCONNECT codec (M1) | MS-SMB2 2.2.9, 2.2.10, 2.2.11 (read); 2.2.9.1 and 2.2.12 not read | (to be written) |
+| [open] | `create.codec`: CREATE request and response, create contexts as opaque tagged blobs, desired access and share access flags (M1) | MS-SMB2 2.2.13, 2.2.13.2, 2.2.14, 2.2.14.1 (read); 2.2.13.1, 2.2.13.2.x, 2.2.14.2.x not read; MS-FSCC 2.1.5 (read), 2.6 (first two blocks only) | (to be written) |
+| [open] | `read.codec`: READ request and response, length and offset bounds checked against the caller's buffer (M1) | MS-SMB2 2.2.19, 2.2.20, 3.2.4.6, 3.2.5.11 (read; 3.2.5.11 cut after block 20) | (to be written) |
+| [open] | `qdir.codec`: QUERY_DIRECTORY codec and the FSCC directory information classes the CLI needs, names as UTF-16 with lossless handling of unpaired surrogates (M1) | MS-SMB2 2.2.33, 2.2.34, 3.2.4.17, 3.2.5.15 (read); MS-FSCC 2.4.10, 2.4.8, 2.4.22, 2.4.33 (read); 2.4.15, 2.4.24 and the 0x3C-0x51 classes not read | (to be written) |
+| [open] | `qinfo.codec`: QUERY_INFO codec for file, filesystem and security information classes, security descriptors as opaque bytes first (M1) | MS-SMB2 2.2.37, 2.2.38, 3.2.4.8, 3.2.5.17 (read); MS-FSCC 2.4.7, 2.4.47, 2.4.34, 2.5.8 (read), 2.5.1 (first four blocks); 2.2.37.1 and MS-DTYP 2.4.6 not read | (to be written) |
+| [open] | `ioctl.codec`: IOCTL codec for the FSCTL codes the client uses (pipe transceive, DFS referral, validate negotiate) (M1) | MS-SMB2 2.2.31, 2.2.32, 2.2.31.4, 2.2.32.6, 3.2.4.20.3, 3.2.4.20.4, 3.2.5.14, 3.2.5.14.4, 3.2.5.14.12 (read); MS-FSCC 2.3.47 (read) | (to be written) |
+| [open] | `close.codec`: CLOSE and ECHO codec (M1) | MS-SMB2 2.2.15, 2.2.16, 2.2.28, 2.2.29, 3.2.4.5 (read) | (to be written) |
+| [open] | `err.status`: NTSTATUS and the SMB2 error response body, including STATUS_MORE_PROCESSING_REQUIRED as a state, not an error (M1) | MS-SMB2 2.2.2, 2.2.2.1, 2.2.2.2, 3.2.5.3.1 (read); 2.2.2.2.1 and 2.2.2.2.2 not read; MS-ERREF 2.3.1 (introduction read, the value table not read in full) | (to be written) |
+| [open] | `xform.header`: transform header codec for encrypted messages, nonce and algorithm fields (M1) | MS-SMB2 2.2.41, 3.1.4.3, 3.2.5.1.1.1 (read); 2.2.42 not read | (to be written) |
 | [open] | `auth.trait`: an `Authenticator` trait: next token in, next token out, session key, and no secret in `Debug` output (M2) | PLAN.md decision D1 | (to be written) |
-| [open] | `auth.spnego-glue`: an adapter over the chosen NTLM/SPNEGO/Kerberos provider; the only vectors are those of MS-NLMP and MS-SPNG (M2) | MS-SPNG; MS-NLMP (sections to be read) | (to be written) |
-| [open] | `neg.dialect`: dialect choice, refusal of a downgrade, and the 3.1.1 pre-authentication hash chain (M2) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `sess.keys`: signing, encryption and decryption key derivation per dialect from the session key (M2) | MS-SMB2 3.2.1.3 (found by search, not read in full) | (to be written) |
-| [open] | `sign.apply`: sign outgoing and verify incoming messages; an unsigned reply where signing is required is an error (M2) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `enc.apply`: encrypt and decrypt with the negotiated AEAD; a plaintext reply on an encrypted tree is an error (M2) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `cli.state`: a client state machine with credits, message ids and no I/O: bytes in, bytes out, events out (M2) | PLAN.md layering | (to be written) |
-| [open] | `cli.list`: list a directory through create, query directory and close (M2) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `cli.read`: read a range of a file through create and read, bounded and never allocating from a hostile length (M2) | MS-SMB2 (sections to be read) | (to be written) |
-| [open] | `cli.refuse-smb1`: an SMB1-only or SMB1-upgrade reply ends the connection with a named error (M2) | MS-SMB2 3.2.4.2.2.1 (found by search, not read in full) | (to be written) |
-| [open] | `net.tcp445`: a std TCP adapter on the direct-TCP port with the length framing, timeouts and a size cap (M3) | MS-SMB2 1.9, 2.1 (found by search); IANA service-names `microsoft-ds` 445 | (to be written) |
+| [open] | `auth.spnego-glue`: an adapter over the chosen NTLM/SPNEGO/Kerberos provider; the only vectors are those of MS-NLMP and MS-SPNG (M2) | MS-SMB2 3.2.5.3.1 (read: how the GSS token and session key are used); MS-SPNG; MS-NLMP (not read in this pass) | (to be written) |
+| [open] | `neg.dialect`: dialect choice, refusal of a downgrade, and the 3.1.1 pre-authentication hash chain (M2) | MS-SMB2 3.2.5.2, 3.2.4.2.2.2, 3.2.5.14.12 (read) | (to be written) |
+| [open] | `sess.keys`: signing, encryption and decryption key derivation per dialect from the session key (M2) | MS-SMB2 3.1.4.2, 3.2.5.3.1 (read); SP800-108 itself not read | (to be written) |
+| [open] | `sign.apply`: sign outgoing and verify incoming messages; an unsigned reply where signing is required is an error (M2) | MS-SMB2 3.1.4.1, 3.1.5.1, 3.2.4.1.1, 3.2.5.1.3 (read); RFC 4493 and RFC 4543 not read | (to be written) |
+| [open] | `enc.apply`: encrypt and decrypt with the negotiated AEAD; a plaintext reply on an encrypted tree is an error (M2) | MS-SMB2 3.1.4.3, 3.2.4.1.8, 3.2.5.1.1.1 (read); RFC 5084 not read | (to be written) |
+| [open] | `cli.state`: a client state machine with credits, message ids and no I/O: bytes in, bytes out, events out (M2) | MS-SMB2 3.1.5.2, 3.2.5.1.4, 3.2.5.1.5, 3.2.5.1.7 (read); 3.2.4.1.3 to 3.2.4.1.6, 3.2.5.1.2, 3.2.5.1.9, 3.2.7.1 not read | (to be written) |
+| [open] | `cli.list`: list a directory through create, query directory and close (M2) | MS-SMB2 3.2.4.3, 3.2.5.7, 3.2.4.17, 3.2.5.15, 3.2.4.5 (read) | (to be written) |
+| [open] | `cli.read`: read a range of a file through create and read, bounded and never allocating from a hostile length (M2) | MS-SMB2 3.2.4.6, 3.2.5.11, 3.2.5.1.7 (read) | (to be written) |
+| [open] | `cli.refuse-smb1`: an SMB1-only or SMB1-upgrade reply ends the connection with a named error (M2) | MS-SMB2 3.2.4.2.2.1, 3.2.4.2.2.2, 3.2.5.2 (read); the SMB1 message form needs MS-CIFS (no pages) | (to be written) |
+| [open] | `net.tcp445`: a std TCP adapter on the direct-TCP port with the length framing, timeouts and a size cap (M3) | MS-SMB2 1.9, 2.1 (read); IANA service-names `microsoft-ds` 445 (not re-read) | (to be written) |
 | [open] | `cli.bin`: `smbkit-cli ls|cat|stat` with credentials from the environment or a prompt, never from arguments (M3) | PLAN.md | (to be written) |
 | [open] | `disk.bytesource`: a file on a share is a `diskkit::ByteSource` behind a feature (M3) | `diskkit/src/source.rs` | (to be written) |
 | [open] | `hostile.sweep`: mutated and truncated inputs for every codec cause errors and never a panic or an unbounded allocation (M3) | AGENTS.md invariant | (to be written) |
-| [open] | `dfs.referral`: DFS referral through the ioctl, bounded and followed only to hosts the caller allows (M4) | MS-SMB2 3.2.4.20.3 (found by search); MS-DFSC (no pages: blocked) | (to be written) |
-| [open] | `pipe.transceive`: open a named pipe and exchange bytes for `msrpckit` (M4) | MS-SMB2; MS-FSCC (sections to be read) | (to be written) |
+| [open] | `dfs.referral`: DFS referral through the ioctl, bounded and followed only to hosts the caller allows (M4) | MS-SMB2 3.2.4.20.3, 3.2.5.14.4 (read); MS-DFSC (no pages: blocked) | (to be written) |
+| [open] | `pipe.transceive`: open a named pipe and exchange bytes for `msrpckit` (M4) | MS-SMB2 3.2.4.20.4 (read); MS-FSCC 2.3.47 (read); 3.2.5.14.5 not read | (to be written) |
 | [open] | `live.samba`: list and read against a Samba server the owner names; signing on, then encryption on (M5) | owner decision D6 | (to be written) |
 | [open] | `live.windows`: the same against a Windows file server the owner names (M5) | owner decision D6 | (to be written) |
