@@ -1,0 +1,33 @@
+# smbkit plan: SMB 2/3 client: wire codec, sans-I/O session, read-only file access
+
+Written 2026-12-19 as a plan-level project from the storage-protocols split memo (`docs/design-memo.md`). Nothing here is built:
+there is no `Cargo.toml` yet, so no command in this directory will run. Wave: 1. The deliverable of this stage is
+the decisions and the obligation matrix in `ROADMAP.md`.
+
+## Scope
+
+A Rust workspace. `smbkit` is the SMB 2.0.2 to 3.1.1 wire codec plus a sans-I/O client session; `smbkit-std` (planned) is the TCP adapter on the direct-TCP port; `smbkit-cli` (planned) is `ls`, `cat`, `stat`. Authentication comes through an `Authenticator` trait so the NTLM/SPNEGO/Kerberos work already in `rdpkit` (and `sspikit` for Windows single sign-on) is not copied. A file on a share can be a `diskkit::ByteSource` behind a feature, so a VHDX on a share reads through `vhdkit`, `diskkit` and `ntfskit` unchanged.
+
+## Language
+
+Rust, sans-I/O core, a separate `std` adapter and a CLI, following `rdpkit`, `dnskit`, `pcapkit` and `diskkit`. This is a
+recommendation for the owner to confirm (decision D2); Python bindings are a later question.
+
+## Depends on
+
+`cryptokit` (signing and encryption primitives); the auth provider of D1; `diskkit` for the optional adapter; `msrpckit` consumes this crate's pipe carriage, not the other way round.
+
+## What is deliberately not built
+
+- A server.
+- Write, set-info, delete, rename and lock requests (owner decision D5). The first types do not offer them.
+- SMB1/CIFS: the client detects an SMB1-only server and refuses. MS-CIFS and MS-SMB have no pages in `primarysource`.
+- Multichannel, RDMA (MS-SMBD), SMB over QUIC, leases and oplocks, durable handles, change notify, compounding beyond what read needs.
+- A second NTLM, SPNEGO or Kerberos implementation (owner decision D1).
+
+## Owner decisions that touch this project
+
+D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
+name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
+used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
+in `docs/design-memo.md`. No decision was taken for the owner.
