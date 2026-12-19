@@ -31,3 +31,6 @@ D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by p
 name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
 used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
 in `docs/design-memo.md`. No decision was taken for the owner.
+
+Decided by the owner on 2026-12-19: D1 is to extract `gsskit` from `rdpkit` (plan shell at `D:\code\gsskit`); D2 is Rust. Until `gsskit` exists, the interim
+provider is the `rdpkit` NTLM, SPNEGO and Kerberos modules by path dependency. D3 (name) and D4 (licence) are still open.
