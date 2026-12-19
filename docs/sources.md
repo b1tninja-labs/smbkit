@@ -246,3 +246,99 @@ heading, no text); 3.2.5.14.1 to .3, .6, .8 to .11 and .13 were read for pattern
 footnote bodies (timer defaults, product behaviour); 2.2.3.1.3 compression algorithm numbers (not requested); MS-PCCRC (hash
 payloads); MS-RSVD (SVHDX). MS-NLMP, MS-SPNG, MS-KILE bodies. MS-CIFS, MS-DFSC and MS-SMB: no pages, so
 STATUS_SMB_BAD_TID and the SMB1 negotiate form stay unverified.
+
+## Read in the fifth pass (2026-12-19)
+
+Five read-only subagents, `openspecs_*` tools, section numbers as printed. Server rules (3.3) were read to learn what a client
+will see from the peer; no server is planned. Reports are the subagents' own; I did not re-read these sections.
+
+### Compression and leftover client sections
+
+- 3.1.4.4.1: pattern scan for sending only. Forward and backward scans; Repetitions below 64 is reset to 0; the first byte is the
+  pattern. Whether the first byte counts toward Repetitions is not stated; check 2.2.42.2.2 before coding.
+- 2.2.3.1.3 compression capabilities context: CompressionAlgorithmCount u16, Padding u16 (send 0, ignore on receive), Flags u32
+  (0 none, 1 CHAINED), then u16 algorithm ids in preference order: NONE 0x0000, LZNT1 0x0001, LZ77 0x0002, LZ77+Huffman 0x0003,
+  Pattern_V1 0x0004, LZ4 0x0005. A read-only client can omit the context.
+- 3.2.4.20 and children: CreditCharge for IOCTL is (max(InputCount, MaxOutputResponse) - 1) / 65536 + 1. Read-only candidates:
+  .1 enumerate snapshots, .5 pipe peek, .7 content information (not on 2.0.2: STATUS_NOT_SUPPORTED), .9 pipe wait, .10 network
+  interfaces (3.x). .3 DFS referral needs an IPC$ session and tree connect, so it creates state. .4 pipe transceive writes to the
+  pipe. .2.2, .8, .11, .12 and .13 write or create server state.
+- 3.2.5.14.x responses: success copies OutputCount bytes from OutputOffset; .9 resiliency and .11 network interfaces create state.
+- 3.2.5.19.x: MessageId 0xFFFFFFFFFFFFFFFF marks a break indication; StructureSize tells oplock from lease. A break the client holds
+  must be acknowledged, and that acknowledgment is a state-affecting send. A client that takes no oplock or lease never receives one.
+- 3.2.5.1.1 has no text; its children 3.2.5.1.1.1 and 3.2.5.1.1.2 were already read.
+
+### Section 4 examples (4.4 to 4.9 now read to the end; the section ends at 4.11.1)
+
+There are no literal byte strings in any example, only field dumps with placeholders such as "Data: (92 bytes)". They are
+illustrations, not test vectors, and are not self-consistent: in 4.9 the replay response MessageId is 3 against a request MessageId
+of 6 and its SessionId differs from 4.8's; 4.4 and 4.6 reuse one volatile FileId for different persistent ids. Fixed values worth
+keeping: client requests 111 credits and responses grant 1 (4.4 to 4.6); FSCTL_PIPE_TRANSCEIVE code 0x0011C017, IOCTL response
+echoes the 68 input bytes before the 112 output bytes (4.4); CLOSE with flag 1 returns Size 60 (4.4, 4.5, 4.6); write of 0x10000
+then 0xF000 bytes at offsets 0x10000 and 0x20000 (4.6); VALIDATE_NEGOTIATE_INFO response Capabilities 0x7F and Dialect 0x300,
+and a QUERY_NETWORK_INTERFACE_INFO entry of Next 152 (4.8); binding SESSION_SETUP signed with AES-128-CMAC (4.8); replay CREATE
+carries flag 0x20000000 and DH2Q plus RqLs v2 contexts (4.9).
+
+### Server receive path and negotiate (3.3.5.1 to 3.3.5.8; what a client will see)
+
+- Negotiate (3.3.5.4): greatest common dialect; DialectCount 0 is STATUS_INVALID_PARAMETER; no common dialect is
+  STATUS_NOT_SUPPORTED; a second NEGOTIATE gets a disconnect; a signed NEGOTIATE is STATUS_INVALID_PARAMETER. The multi-protocol
+  path (3.3.5.3) answers 0x02FF when "SMB 2.???" is offered, else 0x0202, else disconnects. Response: SecurityMode always has
+  SIGNING_ENABLED; sizes SHOULD be at least 65536; ServerStartTime SHOULD be 0; the security buffer may be empty, so the client
+  starts authentication itself; at least one credit is granted. LARGE_MTU only for 2.1 or 3.x on TCP 445 or RDMA.
+- 3.1.1 negotiate contexts in the request: exactly one PREAUTH_INTEGRITY, at most one each of ENCRYPTION, COMPRESSION,
+  RDMA_TRANSFORM, SIGNING; NETNAME and unknown contexts ignored; no hash overlap is STATUS_SMB_NO_PREAUTH_INTEGRITY_HASH_OVERLAP
+  (0xC05D0000). In the response a missing ENCRYPTION context means no encryption, cipher 0 means no common cipher, and a server
+  with no signing overlap answers AES-CMAC (id 1) rather than failing.
+- Pre-auth hash: starts at zero; H1 = Hash(zeros || NegReq); H2 = Hash(H1 || NegResp); each session-setup leg then chains request and
+  response, except that the final SUCCESS response is not hashed.
+- Session setup final leg (3.3.5.5.3): SessionKey is the first 16 bytes of the GSS key, zero-padded. Labels and contexts as the server
+  reports them: signing key 3.1.1 "SMBSigningKey\0" with the pre-auth hash, 3.0 "SMB2AESCMAC\0" with "SmbSign\0"; application key 3.1.1
+  "SMBAppKey\0", 3.0 "SMB2APP\0" with "SmbRpc\0"; S2C cipher key 3.1.1 "SMBS2CCipherKey\0", C2S "SMBC2SCipherKey\0", 3.0
+  "SMB2AESCCM\0" with "ServerOut\0" and "ServerIn \0" (trailing space). For AES-256 the KDF key is the full session key. The
+  client uses these in reverse roles. These must be checked against 3.1.4.2 and 3.2.5.3.1 (already read) when `sess.keys` is
+  written. A guest or anonymous session gets no signature on the final response; the client must not require one. The "Otherwise"
+  in step 10 reads as forcing SigningRequired true, which looks ambiguous: take SIGNING_REQUIRED from the negotiated state, not by
+  inference.
+- Session-setup errors: binding failures are STATUS_INVALID_PARAMETER, STATUS_REQUEST_NOT_ACCEPTED, STATUS_NETWORK_SESSION_EXPIRED
+  or STATUS_NOT_SUPPORTED by condition; GSS errors pass through as the status.
+- Receive path (3.3.5.2): signature failure is STATUS_ACCESS_DENIED; unsigned on a signing-required session is STATUS_ACCESS_DENIED;
+  an expired session processes only LOGOFF, CLOSE and LOCK, others get STATUS_NETWORK_SESSION_EXPIRED; unknown TreeId is
+  STATUS_NETWORK_NAME_DELETED; mixed related and unrelated compounds are STATUS_INVALID_PARAMETER; responses to signed requests are
+  signed, interim responses SHOULD NOT be; CreditResponse is 0 on the final response to an async request.
+- LOGOFF, TREE_CONNECT, TREE_DISCONNECT (3.3.5.6 to 3.3.5.8): unknown share is STATUS_BAD_NETWORK_NAME; MaxUses exceeded is
+  STATUS_REQUEST_NOT_ACCEPTED; cluster dialect over the limit is STATUS_SMB_BAD_CLUSTER_DIALECT (0xC05D0001); ShareType is PIPE for
+  IPC$.
+
+### Server responses a read-only client will see (3.3.5.9 to 3.3.5.22, 3.3.4.2, 3.3.6, 3.3.7)
+
+- Open lookups use FileId.Volatile and fail with STATUS_FILE_CLOSED if missing or if the persistent half does not match.
+- CREATE: STATUS_INVALID_PARAMETER for malformed names or contexts; STATUS_STOPPED_ON_SYMLINK gives the symlink error response
+  (a final-component symlink does too unless FILE_OPEN_REPARSE_POINT is set); STATUS_FS_DRIVER_REQUIRED when the DFS flag is set
+  and the client cannot handle DFS; volatile id -1 is invalid. MxAc: a request timestamp equal to ChangeTime returns
+  STATUS_NONE_MAPPED with MaximalAccess 0, which means unchanged, not an error. QFid DiskFileId equals FileInternalInformation
+  IndexNumber.
+- CLOSE: the attribute fields are valid only when the response Flags carries POSTQUERY_ATTRIB; otherwise all are zero.
+  Outstanding CHANGE_NOTIFY on the handle completes with STATUS_NOTIFY_CLEANUP.
+- READ: STATUS_END_OF_FILE only when fewer bytes than MinimumCount came back; DataOffset counts from the header start; reads above
+  MaxReadSize are STATUS_INVALID_PARAMETER (SHOULD).
+- QUERY_DIRECTORY: eleven classes are supported (the five FSCC classes read in earlier passes among them); other classes are
+  STATUS_INVALID_INFO_CLASS or STATUS_NOT_SUPPORTED; the condition for STATUS_NO_SUCH_FILE versus STATUS_NO_MORE_FILES is not
+  stated here (MS-FSA, not read).
+- QUERY_INFO: STATUS_INFO_LENGTH_MISMATCH carries an error body (ByteCount 8 on 3.1.1, otherwise 0); STATUS_BUFFER_OVERFLOW
+  returns a valid truncated body; FileAllInformation returns an empty name and FilePositionInformation returns 0 (SHOULD).
+- IOCTL: only FSCTLs with the IS_FSCTL flag; DFS referral, network interfaces, validate negotiate and pipe wait need FileId all
+  ones; STATUS_BUFFER_OVERFLOW returns partial output; STATUS_INVALID_DEVICE_REQUEST when the file system lacks the FSCTL.
+- Async (3.3.4.2): the interim response has Status STATUS_PENDING, ASYNC and SERVER_TO_REDIR flags, a nonzero AsyncId and an empty
+  ERROR body; the final response reuses the AsyncId. CANCEL gets no response, the target completes with STATUS_CANCELLED.
+- ECHO: no body checks beyond the session. Timers (3.3.6.x) and disconnect (3.3.7.1): an ack timer expiry sets the oplock or lease
+  to NONE; on disconnect only resilient, durable and persistent opens survive, and a client that reconnects without a reconnect
+  context gets STATUS_FILE_CLOSED.
+
+### Still unread after the fifth pass
+
+MS-SMB2: 3.3.1.3, .4, .6, .9 to .12, .16 to .18; 3.3.2.1, .2, .4, .5; 3.3.4.5 to 3.3.4.11 and 3.3.4.13 to .25; 3.3.5.2.12; the
+3.3.5.9.x children other than .4, .5 and .9; 3.3.5.13 and 3.3.5.14 beyond their first blocks; 3.3.5.15.x; 3.3.5.20.3 and .4;
+3.3.5.21.x; 3.3.5.22.1 and .2. 3.3.2, 3.3.5.2.1, 3.3.6 and 3.3.7 parents have no text. Section 6 footnote bodies are not in the
+tool output. Other documents: MS-FSA (NO_SUCH_FILE versus NO_MORE_FILES), MS-PCCRC, MS-RSVD, MS-WPO, and the bodies of MS-NLMP,
+MS-SPNG and MS-KILE (the `gsskit` side of D1). MS-CIFS, MS-DFSC and MS-SMB have no pages here.
