@@ -531,3 +531,83 @@ framing (the `rfc_*` tools can read them; not requested); MS-DFSC 4.1, 4.2, 4.4,
 MS-SMB2 3.2.4.8 and 3.2.5.1.1 and any section the owner did not need. Blocked on an owner decision (download): MS-WPO and MS-PCCRC.
 Belong to the `gsskit` side of D1: the bodies of MS-NLMP, MS-SPNG and MS-KILE. No source: test vectors for signing, key derivation
 and encryption beyond RFC 4493.
+
+## Read in the eighth pass (2026-12-19)
+
+Three read-only subagents; `openspecs_*`, `rfc_*` and `nist_*` tools; no sync or download. Subagent-reported, not re-read by me.
+
+### SMB1 negotiate response and pipe information classes
+
+- MS-CIFS 2.2.4.52.2: on error WordCount and ByteCount SHOULD be 0. Core dialect or no supported dialect: WordCount 1, DialectIndex
+  u16 (0-based, 0xFFFF none), ByteCount 0. LAN Manager 1.0 to 2.1: WordCount 0x0D, and the page gives no layout (it defers to
+  documents outside the corpus), so the client treats WordCount as variable until the dialect is known. NT LM 0.12 non-extended:
+  WordCount 0x11 with DialectIndex u16, SecurityMode u8, MaxMpxCount u16, MaxNumberVcs u16, MaxBufferSize u32, MaxRawSize u32,
+  SessionKey u32, Capabilities u32, SystemTime 8, ServerTimeZone i16, ChallengeLength u8; then ByteCount, Challenge, DomainName
+  (NUL-terminated). SecurityMode bits 0x01 user level, 0x02 encrypt passwords, 0x04 signing enabled, 0x08 signing required (0x08
+  clear if 0x04 is). ChallengeLength is 0 or 8. MaxBufferSize SHOULD be 4356 and a multiple of 4. The only error listed is
+  STATUS_INVALID_SMB 0x00010002. MS-CIFS capability bits 0x1 RAW_MODE to 0x4000 LARGE_READX are as in the page; unused bits are
+  ignored by the client.
+- MS-CIFS 2.2 paragraphs 17 to 23: little-endian; reserved fields SHOULD be zero and MUST be ignored; NT LM commands may pad to
+  16 or 32 bits; Unicode strings are 16-bit aligned.
+- MS-SMB 2.2.4.5 parent has no text. 2.2.4.5.2.2 non-extended response: the MS-CIFS layout plus a ServerName after DomainName; the
+  client checks ByteCount to see whether ServerName is present; ChallengeLength MUST be 8; the numeric values of the MS-SMB
+  capability bits are on 2.2.4.5.2.1 (recorded in the seventh pass).
+- MS-FSCC 2.4.37 FilePipeInformation 8 bytes (ReadMode 0 byte stream, 1 message; CompletionMode 0 queue, 1 complete); 2.4.38
+  FilePipeLocalInformation 40 bytes of ten u32 (type, configuration, maximum and current instances, in and out quotas, read data
+  available, write quota available, state 1 to 4, end 0 client 1 server); 2.4.39 FilePipeRemoteInformation 12 bytes (CollectDataTime
+  i64, MaximumCollectionCount u32; padding not stated), client end only.
+- MS-SMB2 3.2.4.8 query info request: InfoType FILE, class, output length and FileId from the Open; input buffer only for
+  FileFullEaInformation with an EA list (offset from the header start); AdditionalInformation is the EA index else 0; Flags are
+  restart, single entry, index specified for EAs else 0; connection per 3.2.4.1.7; an invalid handle returns a local error.
+- MS-SMB2 3.2.5.1.1 has no text; children 3.2.5.1.1.1 and 3.2.5.1.1.2; siblings 3.2.5.1.2 to 3.2.5.1.9 as already read.
+
+### MS-DFSC remainder
+
+- 1.5.1 to 1.5.3: SMB2 uses the two FSCTLs; the client may be domain-joined or not; 1.5.3 is server-side. 3.1.2, 3.1.3 and 3.1.6:
+  one timer, BootstrapDCTimer, for domain-joined clients only; it refreshes BootstrapDC by a domain referral (zero-length path) and
+  restarts. A client that is not domain-joined has no timer. Examples 4.1, 4.2, 4.4 read: domain referral (level 4 request, v3 reply,
+  NameListReferral 1), DC referral (single leading backslash, 3 expanded names), link referral (ServerType 0, StorageServers 1).
+- MS-DFSC section 6 footnotes <1> to <46> (Windows behaviour): default TimeToLive 300 s for roots and 1800 s for links (<4>);
+  BootstrapDCTimer 15 minutes (<5>); initial referral buffer 4 KB for every request type, doubled on overflow up to 56 KB (<11>);
+  soft timeout equal to the TTL and hard timeout 4 times the TTL on Vista and later (<16>); a client returns
+  STATUS_MORE_PROCESSING_REQUIRED when the path is neither DFS nor SYSVOL or NETLOGON (<6>); the "try next target" status lists in
+  <10>, <13> and <14> have 28 codes (BAD_NETWORK_PATH, CONNECTION_DISCONNECTED, CONNECTION_REFUSED, CONNECTION_RESET, DEVICE_OFF_LINE,
+  DFS_UNAVAILABLE, DISK_OPERATION_FAILED, DUPLICATE_NAME, FS_DRIVER_REQUIRED, HOST_UNREACHABLE, INSUFFICIENT_RESOURCES,
+  INVALID_NETWORK_RESPONSE, IO_REPARSE_TAG_NOT_HANDLED, IO_TIMEOUT, NETLOGON_NOT_STARTED, NETWORK_BUSY, NETWORK_NAME_DELETED,
+  NETWORK_UNREACHABLE, NO_SUCH_DEVICE, NO_SUCH_LOGON_SESSION, REMOTE_NOT_LISTENING, REQUEST_NOT_ACCEPTED, SHARING_PAUSED,
+  UNEXPECTED_NETWORK_ERROR, UNMAPPABLE_CHARACTER, USER_SESSION_DELETED, VIRTUAL_CIRCUIT_CLOSED, with BAD_NETWORK_NAME not used
+  in two of the lists; version qualifiers sit in the source tables, so copy from there when the row is written). Server-side values for
+  expectation: 56 KB cap on a domain referral, TTL 600 s for domain and DC and 900 s for sysvol, Server 2008 and later reject a
+  domain referral below level 3, highest version 2 on NT 4.0, 3 on 2000 and 2003 RTM, 4 from 2003 SP1, targets that do not fit are
+  dropped silently, some servers add 16 bytes of padding after V3 name-list entries (<2>, <3>, <19>) and return short DNS names (<30>).
+- No default for MaxReferralLevel is stated; the examples use 4 and 3. Request time-outs are not stated.
+- Unresolved: MS-DFSC 2.2.3.1 and 2.2.3 give no unit (bytes or characters) and no terminator rule for RequestFileNameLength,
+  SiteNameLength or RequestDataLength, and no extended-form example exists. This stays open for interop testing or another source;
+  a client can avoid it by sending the plain request.
+
+### NetBIOS session framing (RFC 1001, RFC 1002; both Internet Standard, current)
+
+- Ports (RFC 1002 section 6): name service UDP 137, datagram UDP 138, session TCP 139. Session header (4.3.1): TYPE u8, FLAGS u8
+  (bits 0 to 6 zero; bit 7 is the high bit of LENGTH, so the length is 17 bits), LENGTH u16, counting the bytes after the header;
+  byte order of LENGTH is not stated there. Types: 0x00 session message, 0x81 request, 0x82 positive response, 0x83 negative response
+  (error 0x80, 0x81, 0x82, 0x83, 0x8F), 0x84 retarget (IP 4 bytes and port 2), 0x85 keep alive. Session request: header, called name,
+  calling name, each as 0x20, 32 encoded bytes, scope labels, 0x00. First-level encoding (RFC 1001 section 14.1): each nibble plus
+  0x41, so a space is CA and a zero byte is AA; examples in 14.1 and RFC 1002 4.1. Keep-alive 60 s recommended, retry 4, close 30 s.
+  Direct TCP (MS-SMB 2.1) is the path the project uses first; NetBIOS framing is only needed if port 139 is ever supported.
+
+### Cryptographic sources
+
+- RFC 4543 (AES-GMAC, proposed standard): GMAC is GCM with an empty plaintext, tag only; the IV and AAD construction in the RFC is
+  for IPsec, not SMB, and it has no test vectors (it points to the GCM paper). RFC 4493 section 4 stays the only CMAC vector source.
+- NIST SP 800-108 rev 1 (final, `sp800-108r1`): counter-mode KDF, K(i) = PRF(KIN, [i]2 || Label || 0x00 || Context || [L]2),
+  output the leftmost L bits, r between 1 and 32 bits; the field order and widths are left to the protocol, so the SMB widths come
+  from MS-SMB2 3.1.4.2 (read earlier), not from this document. No test vectors were found in it.
+- NIST SP 800-38C (CCM) is available (nonce 7 to 13 octets, tag 4 to 16 octets, example vectors in appendix C); SP 800-38D (GCM) is
+  available (IV-length wording not read). RFC 5084 and RFC 4309 remain CMS and IPsec profiles, not the SMB definition.
+
+### Still unread after the eighth pass
+
+Needing an owner decision (download): MS-WPO, MS-PCCRC. Belonging to `gsskit` (D1): bodies of MS-NLMP, MS-SPNG, MS-KILE. Not
+needed by a row: MS-SMB2 sections 7 and 8; MS-CIFS footnotes <77> to <89> and MS-SMB footnotes <41> and <42>; MS-DFSC 3.1.4.1
+flowchart figures (images); SP 800-38D IV-length wording; MS-SMB2 3.1.4.2 text was read in an earlier pass. No source exists for
+signing, key-derivation or encryption test vectors beyond RFC 4493 and the NIST CCM examples.
