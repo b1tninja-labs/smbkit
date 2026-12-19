@@ -139,3 +139,110 @@ only wire samples). MS-FSCC: 2.4.2 FileAllInformation, 2.1.2 reparse structures,
 STATUS_MORE_PROCESSING_REQUIRED, STATUS_BUFFER_OVERFLOW and STATUS_NO_MORE_FILES were seen, so the values of the other codes
 named in MS-SMB2 are unconfirmed. MS-DTYP 2.4.6; MS-NLMP, MS-SPNG, MS-KILE (the D1 provider); RFC 4493, 4543, 5084, 4309 and
 SP800-108. No pages exist for MS-CIFS, MS-DFSC; MS-SMB was not rechecked.
+
+## Read in the fourth pass (2026-12-19)
+
+Four read-only subagents read these through the `openspecs_*` and `rfc_*` tools. Section numbers are the ones the tools printed;
+offsets marked (d) were derived from the printed row tables, not printed by the spec. Footnote bodies (<54> and the like) are not in
+the tool output, so product-behaviour notes and timer defaults were not available.
+
+### MS-ERREF 2.3.1 (whole table read)
+
+SUCCESS 0x00000000; PENDING 0x00000103; REPARSE 0x00000104; NOTIFY_ENUM_DIR 0x0000010C; BUFFER_OVERFLOW 0x80000005;
+NO_MORE_FILES 0x80000006; STOPPED_ON_SYMLINK 0x8000002D; INFO_LENGTH_MISMATCH 0xC0000004; INVALID_HANDLE 0xC0000008;
+INVALID_PARAMETER 0xC000000D; NO_SUCH_FILE 0xC000000F; END_OF_FILE 0xC0000011; MORE_PROCESSING_REQUIRED 0xC0000016;
+ACCESS_DENIED 0xC0000022; BUFFER_TOO_SMALL 0xC0000023; OBJECT_NAME_INVALID 0xC0000033; OBJECT_NAME_NOT_FOUND 0xC0000034;
+OBJECT_PATH_NOT_FOUND 0xC000003A; SHARING_VIOLATION 0xC0000043; LOGON_FAILURE 0xC000006D; INSUFFICIENT_RESOURCES 0xC000009A;
+FILE_IS_A_DIRECTORY 0xC00000BA; NOT_SUPPORTED 0xC00000BB; INVALID_NETWORK_RESPONSE 0xC00000C3; BAD_NETWORK_NAME 0xC00000CC;
+NOT_A_DIRECTORY 0xC0000103; CANCELLED 0xC0000120; FILE_CLOSED 0xC0000128; FS_DRIVER_REQUIRED 0xC000019C;
+USER_SESSION_DELETED 0xC0000203; PATH_NOT_COVERED 0xC0000257; DFS_UNAVAILABLE 0xC000026D; NETWORK_SESSION_EXPIRED 0xC000035C;
+FILE_NOT_AVAILABLE 0xC0000467. All carry the STATUS_ prefix.
+
+STATUS_SMB_BAD_TID is not in MS-ERREF. A subagent cited MS-CIFS 2.2.4.51.2 for 0x00050002, but MS-CIFS has no pages here, so that
+value is unverified and must not be used. MS-ERREF lists two STATUS_SMB_* codes: NO_PREAUTH_INTEGRITY_HASH_OVERLAP 0xC05D0000 and
+BAD_CLUSTER_DIALECT 0xC05D0001. MS-FSCC 2.2 says BUFFER_OVERFLOW is a warning, not an error.
+
+### MS-FSCC (section numbers as the tool prints them; some numbers used in the brief to the subagent were wrong)
+
+- 2.4.2 FileAllInformation: Basic 40, Standard 24, Internal 8, Ea 4, Access 4, Position 8, Mode 4, Alignment 4, then Name.
+- 2.4.7 FileBasicInformation, 40 bytes; 2.4.47 FileStandardInformation, 24 bytes (DeletePending and Directory one byte each);
+  2.4.27 FileInternalInformation (IndexNumber 8, 0 and ignored when unsupported); 2.4.32 FileNameInformation, layout in 2.1.7
+  (length in bytes then UTF-16, use the length); 2.4.49 FileStreamInformation (8-byte aligned entries; BUFFER_OVERFLOW means only
+  whole entries came back); 2.4.41 is FileQuotaInformation.
+- 2.1.2.1 reparse tags: only SYMLINK is processed client-side, others are opaque to the client; 2.1.2.2 REDATA header; 2.1.2.4
+  symlink buffer (SubstituteName and PrintName offset/length u16, Flags u32 with RELATIVE = 1, offsets from PathBuffer).
+- 2.4.20 and 2.4.21 end with only the INFO_LENGTH_MISMATCH row, so nothing was cut; the 2.4.21 bit table renders garbled, use
+  the field list.
+
+### MS-DTYP, RFCs and auth documents
+
+MS-DTYP 2.4.6 (self-relative security descriptor: Revision 1, Control bit order SR..OD, four u32 offsets, zero offset = absent)
+and 2.4.2.2 (SID: revision 1, at most 15 sub-authorities) were read. RFC 4493 section 4 holds AES-CMAC test vectors (lengths 0,
+16, 40, 64 bytes) and is the only vector source found for the signing primitive. RFC 5084 and RFC 4309 are CMS and IPsec profiles of
+CCM and GCM, not the SMB3 definition. MS-NLMP, MS-SPNG and MS-KILE have pages in openspecs (outline only, bodies not read; they
+belong to the `gsskit` side of decision D1).
+
+### MS-SMB2 3.1.x and section 4
+
+3.1.1 and 3.1.1.1 (nine global booleans), 3.1.2 (no timers), 3.1.3, 3.1.4.4 (compression send rules; the rule is to send the
+compressed form only if it is smaller) and 3.1.5.3 (receive rules and the disconnect conditions) were read in full. 3.1.4.4.1
+(pattern scanning) was not. Section 4: 4.1, 4.2, 4.3, 4.7, 4.10, 4.11 and 4.11.1 read in full; 4.4, 4.5, 4.6 and 4.8 were cut and
+4.9 may be. There are no raw hex samples and no signing, pre-authentication hash, key-derivation or encryption vectors anywhere in
+section 4, only field-level dumps. 4.2 is the only 0x02FF wildcard example; 4.10 is a 3.1.1 negotiate with a transport-capabilities
+context. The rows `sign.apply`, `sess.keys` and `enc.*` therefore need vectors from elsewhere.
+
+### MS-SMB2 message formats
+
+- 2.2.2.2.1 paras 16-19 and 2.2.2.2.1.1: the client takes UnparsedPathLength bytes from the end of the path, appends them to the
+  substitute name (or, when RELATIVE is set, replaces the link element), normalizes `.` and `..`, then reissues CREATE. A symlink
+  error is a request to reissue, not a write.
+- 2.2.2.2.2.1 MOVE_DST_IPADDR: Type u32 (1 IPv4, 2 IPv6), Reserved u32 ignored, 16-byte address (28 bytes (d)).
+- 2.2.9.2 tree connect context header, 8 bytes; 2.2.9.2.1 REMOTED_IDENTITY asserts an identity and is outside a read-only client.
+- 2.2.13.2 create context envelope (16-byte header: Next, NameOffset, NameLength, Reserved, DataOffset, DataLength); tags are
+  network order (ExtA, SecD, DHnQ, DHnC, AlSi, MxAc, TWrp, QFid, RqLs, DH2Q, DH2C) plus 16-byte GUID names for APP_INSTANCE_ID,
+  APP_INSTANCE_VERSION, SVHDX; RqLs v1 and v2 are told apart by DataLength. Read-only requests: MxAc, QFid, TWrp. Contexts that
+  create server state or write (ExtA, SecD, AlSi, DHnQ/C, DH2Q/C, RqLs, APP_INSTANCE_*, SVHDX) are not added to any row; D5 is
+  not touched.
+- 2.2.14.2 response contexts: a client must be ready for DHnQ, MxAc, QFid, RqLs, DH2Q and SVHDX; MxAc is 8 bytes and
+  MaximalAccess is valid only if QueryStatus is STATUS_SUCCESS; QFid is 32 bytes with 16 reserved.
+- 2.2.31 request payloads: SRV_READ_HASH (24 bytes, read-only), SRV_COPYCHUNK_COPY and NETWORK_RESILIENCY_REQUEST (not
+  read-only). 2.2.32 responses: SRV_SNAPSHOT_ARRAY (enumerates @GMT tokens for TWrp; too-small buffer returns the size needed),
+  SRV_REQUEST_RESUME_KEY, SRV_READ_HASH, NETWORK_INTERFACE_INFO (152-byte entries (d), multichannel only), SRV_COPYCHUNK_RESPONSE.
+- 2.2.42 compression transform (ProtocolId 0x424D53FC; unchained 16 bytes, chained payload headers and PATTERN_PAYLOAD_V1 of
+  8 bytes) and 2.2.43 RDMA transform (RDMA only): read in full; algorithm numbers are in 2.2.3.1.3.
+- 2.2.44.1 and 2.2.44.2: server-to-client notification, only SMB2_NOTIFY_SESSION_CLOSED is defined, no response.
+
+### MS-SMB2 client behaviour
+
+- 3.2.2.1, 3.2.2.2, 3.2.2.3 timers and 3.2.6.1 to 3.2.6.3 events: no numeric default exists in the tool output, so request
+  time-out, idle time-out and interface-poll interval are the project's own policy. 3.2.6.1 as printed compares in the inverted
+  direction; read it as now greater than Timestamp plus time-out. Idle expiry with an empty OpenTable MUST tear down without
+  LOGOFF or TREE_DISCONNECT.
+- 3.2.3 initialization and 3.2.4.2.1 connect: the new Connection starts with SequenceWindow {0}, Dialect Unknown, RequireSigning
+  FALSE; addresses come from name resolution and may be tried in sequence or raced.
+- 3.2.4.3 and 3.2.4.3.1, .5, .6, .8, .9, .10: open rules (the handles must match; a path must satisfy FSCC 2.1.5; a client that
+  never requests leases may send oplock NONE and skip the file table; that is a design choice because leasing is a SHOULD).
+  3.2.4.3.2, .3, .4, .7 and 3.2.4.4 (durable reconnect) are write or state paths and not needed.
+- 3.2.4.10, .12, .14, .17, .17.1, .18, .24, .25: query filesystem, security, quota, directory (CreditCharge = 1 plus
+  (OutputBufferLength - 1) / 65536 with multi-credit), change notify, cancel (reuses the original MessageId, consumes no sequence
+  number), session key. 3.2.4.9, .11, .13, .15, .19, .21 are write or lock paths; 3.2.4.26 to .29 are scale-out only.
+- 3.2.5.7 CREATE response (allocate the Open from the response; replay on STATUS_SERVER_UNAVAILABLE for SMB3 with persistent or
+  multichannel capability), 3.2.5.7.2 and .3 (MaximalAccess and QFid are returned only on success), 3.2.5.14 IOCTL response
+  (replay on STATUS_FILE_NOT_AVAILABLE; ignore OutputOffset when OutputCount is 0), 3.2.5.14.4 and .5 (DFS referral and pipe
+  transceive: the client ignores InputOffset and InputCount), 3.2.5.14.12 (validate negotiate: an unsigned and unencrypted
+  response or STATUS_ACCESS_DENIED terminates the connection; mismatched capabilities, GUID, security mode or dialect close all
+  sessions), 3.2.5.16 (a change-notify buffer larger than requested, or a malformed FILE_NOTIFY_INFORMATION, fails with
+  STATUS_INVALID_NETWORK_RESPONSE), 3.2.5.19 and 3.2.5.20 (unsolicited MessageId 0xFFFFFFFFFFFFFFFF messages must be tolerated;
+  SESSION_CLOSED may arrive between SESSION_SETUP and the LOGOFF response and must not be discarded).
+- 3.2.5.3.2 reauthentication and 3.2.5.3.3 binding were read: reauth must not regenerate the session key; binding is multichannel
+  only. Both stay out of scope.
+- 3.2.1.6 to 3.2.1.11 per-Open, Channel, Server, Share and certificate-mapping state read; a read-only client needs FileId,
+  TreeConnect, Connection, Session and FileName for an Open.
+
+### Still unread after the fourth pass
+
+MS-SMB2: 3.1.4.4.1; the bodies of examples 4.4, 4.5, 4.6, 4.8 and 4.9 (cut); 3.2.4.20.x apart from .3 and .4; 3.2.5.1.1 (parent
+heading, no text); 3.2.5.14.1 to .3, .6, .8 to .11 and .13 were read for pattern only; 3.2.5.19.x; 3.3. Not retrievable: the
+footnote bodies (timer defaults, product behaviour); 2.2.3.1.3 compression algorithm numbers (not requested); MS-PCCRC (hash
+payloads); MS-RSVD (SVHDX). MS-NLMP, MS-SPNG, MS-KILE bodies. MS-CIFS, MS-DFSC and MS-SMB: no pages, so
+STATUS_SMB_BAD_TID and the SMB1 negotiate form stay unverified.
