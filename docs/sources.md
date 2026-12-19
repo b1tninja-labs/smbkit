@@ -443,3 +443,91 @@ on `primarysource openspecs sync`. Unread in MS-SMB2: 3.3.5.15.13 to 3.3.5.15.19
 children were read earlier, section 6 footnote bodies (not in the tool output). Unread elsewhere: MS-FSCC FSCTL numeric codes,
 MS-FSCC 2.3.x bodies for pipe wait and peek, MS-SMB 2.2.4.5.2, MS-CIFS 2.2.2.1 and 3.3.5.42, and the bodies of MS-NLMP, MS-SPNG and
 MS-KILE (the `gsskit` side of D1).
+
+## Read in the seventh pass (2026-12-19)
+
+Four read-only subagents, `openspecs_*` tools only, no sync or download. Subagent-reported; not re-read by me.
+
+### FSCTL control codes (MS-SMB2 2.2.31; MS-FSCC 2.3 carries only the generic pipe codes)
+
+DFS_GET_REFERRALS 0x00060194; DFS_GET_REFERRALS_EX 0x000601B0; PIPE_PEEK 0x0011400C; PIPE_WAIT 0x00110018; PIPE_TRANSCEIVE 0x0011C017;
+SRV_COPYCHUNK 0x001440F2; SRV_COPYCHUNK_WRITE 0x001480F2; SRV_ENUMERATE_SNAPSHOTS 0x00144064; SRV_REQUEST_RESUME_KEY 0x00140078;
+SRV_READ_HASH 0x001441BB; LMR_REQUEST_RESILIENCY 0x001401D4; QUERY_NETWORK_INTERFACE_INFO 0x001401FC; VALIDATE_NEGOTIATE_INFO
+0x00140204; SET_REPARSE_POINT 0x000900A4; FILE_LEVEL_TRIM 0x00098208. No input buffer: PIPE_PEEK, SRV_ENUMERATE_SNAPSHOTS,
+SRV_REQUEST_RESUME_KEY, QUERY_NETWORK_INTERFACE_INFO. PIPE_TRANSCEIVE is valid only on a pipe in message mode (MS-FSCC 2.4.37, not read).
+- MS-FSCC 2.3.45 and 2.3.46 PIPE_PEEK reply: NamedPipeState u32 (3 connected, 4 closing), ReadDataAvailable u32, NumberOfMessages u32,
+  MessageLength u32, Data. Errors listed: PIPE_DISCONNECTED 0xC00000B0, INVALID_PIPE_STATE 0xC00000AD, PIPE_BROKEN 0xC000014B,
+  INVALID_USER_BUFFER 0xC00000E8, INVALID_DEVICE_REQUEST 0xC0000010; BUFFER_OVERFLOW is a warning with the data that fit.
+- MS-FSCC 2.3.49 and 2.3.50 PIPE_WAIT request: Timeout i64 (100 ms units), NameLength u32 (bytes), TimeoutSpecified u8 (FALSE waits
+  forever), Padding u8, Name (Unicode, without the \pipe\ prefix); the reply carries a status only. Name terminator not stated.
+
+### Byte order and framing
+
+MS-SMB2 2.2 and MS-CIFS 2.2: multiple-byte fields little-endian; SMB2 strings are UTF-16 and length-delimited strings are not
+null-terminated unless stated. MS-DFSC 2.2.1: 16-bit and 32-bit integers little-endian; paths have one leading backslash; strings are
+null-terminated UTF-16. MS-SMB 2.1: Direct TCP is one zero byte plus a 3-byte length in network byte order, length excludes the
+header, the server SHOULD disconnect above 0x1FFFF for SMB messages, port 445. NetBIOS session framing (port 139) is not given by
+MS-CIFS (2.1.1.2 only cites RFC 1001 and 1002); those RFCs are the source and have not been read.
+
+### MS-SMB and MS-CIFS leftovers
+
+- MS-SMB 2.2.4.5.2.1 (child of the heading-only 2.2.4.5.2): extended-security negotiate response. SMB_Parameters 35 bytes: WordCount,
+  DialectIndex u16, SecurityMode u8, MaxMpxCount u16, MaxNumberVcs u16, MaxBufferSize u32, MaxRawSize u32, SessionKey u32,
+  Capabilities u32, SystemTime 8, ServerTimeZone i16, ChallengeLength u8 (0 when CAP_EXTENDED_SECURITY, ignored). SMB_Data: ByteCount
+  u16 (at least 0x10), ServerGUID 16, SecurityBlob. WordCount 0x11 is inferred from the sizes, not printed. CAP_EXTENDED_SECURITY
+  0x80000000. The non-extended form 2.2.4.5.2.2 is unread.
+- MS-CIFS 2.2.2.1 confirms SMB_COM_NEGOTIATE 0x72. 3.3.5.42: no matching dialect returns DialectIndex 0xFFFF; otherwise the index of
+  the last matching dialect.
+
+### MS-SMB2 3.3.5.15.13 to .19 (write or state paths; statuses only)
+
+SET_REPARSE_POINT (non-symlink tags need rights, else STATUS_ACCESS_DENIED), FILE_LEVEL_TRIM (nonzero Key is INVALID_PARAMETER), SVHDX
+tunnel and support query (STATUS_INVALID_DEVICE_REQUEST when unsupported), DUPLICATE_EXTENTS_TO_FILE and _EX (short input is
+INVALID_PARAMETER, unknown source handle STATUS_INVALID_HANDLE), 3.3.5.15.19 (titled Set Read CopyNumber but the body is
+FSCTL_MARK_HANDLE, 3.1.1 only, STATUS_NOT_SUPPORTED otherwise; the title and body disagree).
+
+### MS-SMB2 section 6 (Product Behavior footnotes 1 to 446, now read to the end; Windows behaviour, not requirements)
+
+- Client timers: request expiration 60 s (<103>, <203>), not enforced for pipe read and write, change notify, blocking locks,
+  PIPE_PEEK, PIPE_TRANSCEIVE and PIPE_WAIT; async-pending requests get an extended time-out (<184>); idle scan every 10 s,
+  disconnect with no opens and 10 s idle (<104>); interface-info timer 600 s (<105>); request expiry returns
+  STATUS_CONNECTION_DISCONNECTED to the application (<204>).
+- Client credits and sizes: minimum 4 credits (<112>); default maximum request 128 (<113>); NEGOTIATE asks 0 and expects at least 1;
+  CreditCharge is 1 for IOCTL on Win7 and when multi-credit is off (<120>, <121>, <166>); no compounded CREATE with READ or WRITE over
+  65536 (<116>); default read and write size 4 KB (<156>, <159>); network interface query MaxOutputResponse 64 KB (<177>);
+  compress only requests above 4096 bytes (<101>); Windows clients do not use MaxTransactSize (<188>) and some versions disconnect when
+  a negotiated maximum is below 4096 (<189>); an IOCTL response with OutputCount 0 and an OutputOffset beyond the message is
+  STATUS_INVALID_NETWORK_RESPONSE (<196>).
+- Retry and replay: STATUS_SERVER_UNAVAILABLE, STATUS_FILE_NOT_AVAILABLE and STATUS_SHARE_UNAVAILABLE retried 3 times, then every
+  5 s until the resilient time-out (<180>); replay of CREATE, WRITE, IOCTL and SET_INFO up to 3 times (<193> to <195>, <201>); no
+  replay of LOGOFF, TREE_DISCONNECT, NEGOTIATE or SESSION_SETUP (<206>); durable reconnect retried 3 times (<207>).
+- Client init and negotiate: RejectGuestAccess TRUE (<106>); AllowInsecureGuestAccess FALSE (<107>); multi-protocol negotiate unless a
+  prior dialect is known (<130>); salt 32 bytes (<134>); cipher order GCM-128 then CCM-128, with 256-bit forms on newer builds
+  (<135>); compression order Pattern_V1, LZ77, LZ77+Huffman, LZNT1 (<136>); signing order AES-GMAC, AES-CMAC, HMAC-SHA256 (<139>);
+  client Capabilities always has DFS 0x1 (<28>); GSS tokens up to 4 KB (<141>, <143>); no encryption over NetBIOS (<99>); Direct TCP
+  first, other addresses after 1000 ms (<129>).
+- Server defaults useful for compatibility: MaxTransact, MaxRead and MaxWrite 65536 over NetBIOS or on 2.0.2, 1048576 on Windows 7 and
+  8 era builds, otherwise 8388608 (<275> to <286>); credits minimum 128 and maximum 2048 on client OS, 512 and 8192 on server OS
+  (<210>); break acknowledgment timers 35 s (<218>, <221>), session expiration 45 s (<220>, <443>), durable scavenger 16 minutes
+  (<219>), maximum resiliency 300000 ms (<227>); the server goes async when a read is not done in 0.5 ms, a pipe transceive in
+  1 ms (<363>); size limits of 65536 for QUERY_DIRECTORY, CHANGE_NOTIFY and QUERY_INFO output and SET_INFO input give
+  STATUS_INVALID_PARAMETER (<408>, <412>, <415>, <428>); NEGOTIATE with DialectCount above 64 is STATUS_INVALID_PARAMETER (<8>);
+  nonzero NEGOTIATE Reserved is STATUS_NOT_SUPPORTED on Win8.1 and later (<9>); reserved device names fail CREATE with
+  STATUS_ACCESS_DENIED (<305>); a final SESSION_SETUP response is always signed for non-guest, non-anonymous users (<234>).
+- QUERY_DIRECTORY with the REOPEN flag and no files returns STATUS_NO_MORE_FILES on Win10 1803 to Win11 and 2019 builds but
+  STATUS_NO_SUCH_FILE on newer patched builds (<410>), which departs from the MS-FSA first-query rule; a client must accept both.
+- Contradiction in the source: FSCTL_QUERY_FILE_REGIONS 0x00090284 is in both the allowed list (<381>) and the blocked list (<398>).
+- Last footnotes: <442> an oplock acknowledgment after conflicting opens can fail with STATUS_REQUEST_NOT_ACCEPTED; <443> session
+  expiration 45 s; <444> to <446> server cancel and resilient-scavenger notes. Section 6 ends at block 682; 7 Change Tracking and
+  8 Index follow and were not read.
+- Not found in section 6: any default for RequireSecureNegotiate, any client signing default by version, any other numeric
+  CreditCharge default.
+
+### Still unread after the seventh pass
+
+MS-SMB2 sections 7 and 8 (change tracking and index; not needed); MS-FSCC 2.4.37 (pipe message mode); MS-SMB 2.2.4.5 parent and
+2.2.4.5.2.2; MS-CIFS 2.2.4.52.2 (SMB1 negotiate response forms) and 2.2 from paragraph 17; RFC 1001 and RFC 1002 for NetBIOS session
+framing (the `rfc_*` tools can read them; not requested); MS-DFSC 4.1, 4.2, 4.4, 1.5.x, 3.1.2, 3.1.3, 3.1.6 and the MS-DFSC footnotes;
+MS-SMB2 3.2.4.8 and 3.2.5.1.1 and any section the owner did not need. Blocked on an owner decision (download): MS-WPO and MS-PCCRC.
+Belong to the `gsskit` side of D1: the bodies of MS-NLMP, MS-SPNG and MS-KILE. No source: test vectors for signing, key derivation
+and encryption beyond RFC 4493.

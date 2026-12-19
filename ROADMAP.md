@@ -56,7 +56,7 @@ holds the full record. No field, number or section here comes from memory.
 | [open] | `cli.bin`: `smbkit-cli ls|cat|stat` with credentials from the environment or a prompt, never from arguments (M3) | PLAN.md | (to be written) |
 | [open] | `disk.bytesource`: a file on a share is a `diskkit::ByteSource` behind a feature (M3) | `diskkit/src/source.rs` | (to be written) |
 | [open] | `hostile.sweep`: mutated and truncated inputs for every codec cause errors and never a panic or an unbounded allocation (M3) | AGENTS.md invariant | (to be written) |
-| [open] | `dfs.referral`: DFS referral through the ioctl, bounded and followed only to hosts the caller allows (M4) | MS-SMB2 3.2.4.20.3, 3.2.5.14.4 (read); MS-DFSC 2.2.2 to 2.2.5.4, 3.1.1, 3.1.4.1 to 3.1.5.4.5 (read; pages became readable on 2026-12-19); FSCTL numeric codes from MS-FSCC not read | (to be written) |
+| [open] | `dfs.referral`: DFS referral through the ioctl, bounded and followed only to hosts the caller allows (M4) | MS-SMB2 3.2.4.20.3, 3.2.5.14.4 (read); MS-DFSC 2.2.2 to 2.2.5.4, 3.1.1, 3.1.4.1 to 3.1.5.4.5 (read; pages became readable on 2026-12-19); FSCTL codes MS-SMB2 2.2.31 (read) | (to be written) |
 | [open] | `pipe.transceive`: open a named pipe and exchange bytes for `msrpckit` (M4) | MS-SMB2 3.2.4.20.4 (read); MS-FSCC 2.3.47 (read); 3.2.5.14.5 not read | (to be written) |
 | [open] | `live.samba`: list and read against a Samba server the owner names; signing on, then encryption on (M5) | owner decision D6 | (to be written) |
 | [open] | `live.windows`: the same against a Windows file server the owner names (M5) | owner decision D6 | (to be written) |
