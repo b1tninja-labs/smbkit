@@ -342,3 +342,104 @@ MS-SMB2: 3.3.1.3, .4, .6, .9 to .12, .16 to .18; 3.3.2.1, .2, .4, .5; 3.3.4.5 to
 3.3.5.21.x; 3.3.5.22.1 and .2. 3.3.2, 3.3.5.2.1, 3.3.6 and 3.3.7 parents have no text. Section 6 footnote bodies are not in the
 tool output. Other documents: MS-FSA (NO_SUCH_FILE versus NO_MORE_FILES), MS-PCCRC, MS-RSVD, MS-WPO, and the bodies of MS-NLMP,
 MS-SPNG and MS-KILE (the `gsskit` side of D1). MS-CIFS, MS-DFSC and MS-SMB have no pages here.
+
+## Read in the sixth pass (2026-12-19)
+
+Seven read-only subagents plus two checks of my own. Correction to earlier passes: MS-DFSC, MS-CIFS and MS-SMB pages are readable
+now (I read MS-DFSC 3.1.5.1, MS-CIFS 2.2.4.52.1 and MS-SMB 2.2.4.5.1 directly). The earlier "no pages" statements, including the
+table row for those three documents and the "Not read" notes, describe the state at the start of the day and are superseded by
+this section. MS-WPO and MS-PCCRC are catalogued but not downloaded; reading them needs `primarysource openspecs sync --only`,
+which is a download and has not been approved, so both stay unread.
+
+### SMB1 multi-protocol negotiate (MS-CIFS, MS-SMB; subagent report)
+
+- MS-CIFS 2.2.4.52 and 2.2.4.52.1: WordCount MUST be 0; ByteCount at least 2; dialects are entries of BufferFormat 0x02 followed by a
+  null-terminated OEM string, in order from least to most preferred; TID and UID are ignored; one exchange per connection.
+- MS-CIFS 2.2.3.1 header: 32 bytes (Protocol FF 'S' 'M' 'B', Command, Status 4, Flags, Flags2 2, PIDHigh 2, SecurityFeatures 8,
+  Reserved 2, TID, PIDLow, UID, MID). MS-SMB 2.2.4.5.1: the NT LM 0.12 dialect must be listed to use the extensions.
+- MS-SMB2 3.2.4.2.2.1: sequence number 0; add "SMB 2.002" if SMB 2.0.2 is implemented and "SMB 2.???" if 2.1 or 3.x. Server side
+  3.3.5.3.1 and 3.3.5.3.2: "SMB 2.???" is answered with DialectRevision 0x02FF, else "SMB 2.002" with 0x0202, else SMB1 or
+  disconnect. Client side 3.2.5.2: 0x02FF means send a real SMB2 NEGOTIATE (sequence 1); 3.1.1 over NetBIOS with 0x02FF means
+  reconnect over Direct TCP; any other revision must be one offered, else close.
+- Telling replies apart: first byte 0xFF is SMB1 (Command 0x72, reply flag 0x80), 0xFE is SMB2 (ProtocolId 0x424D53FE). An SMB1
+  NT LM 0.12 response has WordCount 0x11; DialectIndex 0xFFFF means no dialect accepted. This is enough for `cli.refuse-smb1`.
+- MS-SMB 4.1 and MS-SMB2 4.1 and 4.2 sample requests: Flags 0x18, Flags2 0xC853 (or 0xC807 in MS-SMB 4.1), TID 0xFFFF, ByteCount
+  109 and 120. A derived minimal request (69 bytes, little-endian assumed, byte order not stated on the pages read) was assembled by
+  the subagent; it is a derivation, not a sample, and must not be used as a test vector without a source.
+- STATUS_SMB_BAD_TID: MS-CIFS 2.2.2.4 (ERRSRV class 0x02, ERRinvtid 0x0005) gives STATUS_SMB_BAD_TID 0x00050002 beside
+  STATUS_NETWORK_NAME_DELETED 0xC00000C9, and says the listing is not exhaustive and not normative. Related ERRSRV rows:
+  STATUS_INVALID_SMB 0x00010002, STATUS_SMB_BAD_UID 0x005B0002, STATUS_SMB_BAD_COMMAND 0x00160002. This replaces the earlier note that
+  the code was unverified.
+- Not read: MS-SMB 2.2.4.5.2 (server response extensions) returned only a heading; MS-CIFS 2.2.2.1 (command table) and 3.3.5.42;
+  byte order and transport framing.
+
+### MS-DFSC (subagent report; byte order is not stated on the pages read)
+
+- Transport (2.1): SMB2 carries the request as an IOCTL; 3.1.4.2 selects FSCTL_DFS_GET_REFERRALS or _EX; the numeric codes are
+  in MS-FSCC and were not read. If not even one entry fits the client's MaxOutputSize the server returns STATUS_BUFFER_OVERFLOW,
+  and the client SHOULD retry with a larger buffer (3.1.5.4).
+- 2.2.2 REQ_GET_DFS_REFERRAL: MaxReferralLevel u16 (1 to 4), RequestFileName null-terminated Unicode, case-insensitive.
+  2.2.3 and 2.2.3.1 REQ_GET_DFS_REFERRAL_EX: MaxReferralLevel, RequestFlags u16 (0x0001 SiteName present), RequestDataLength u32,
+  then RequestFileNameLength u16, RequestFileName and optionally SiteNameLength u16, SiteName. Whether lengths count bytes and
+  whether the strings are null-terminated is not stated on the pages read: unresolved. A read-only client can use the plain form.
+- 2.2.4 RESP_GET_DFS_REFERRAL: PathConsumed u16 (bytes), NumberOfReferrals u16, ReferralHeaderFlags u32 (0x1 ReferralServers, 0x2
+  StorageServers, 0x4 TargetFailback, v4 only), entries, then the string buffer; extra padding ignored. String offsets are from the
+  start of the entry; the client must validate them. All entries share one version, read from the first.
+- 2.2.5.1 to 2.2.5.4 entries: first 8 bytes VersionNumber, Size, ServerType (0 link target, 1 root target), ReferralEntryFlags.
+  V1 has an inline ShareName and no TTL. V2 adds Proximity u32, TimeToLive u32 and three u16 offsets (DFSPath, DFSAlternatePath,
+  NetworkAddress). V3 and V4 add TimeToLive u32 and either the name-list form (the same three offsets plus a 16-byte ServiceSiteGuid
+  that is ignored) or, with flag 0x0002 set, the domain and DC form (SpecialNameOffset, NumberOfExpandedNames, ExpandedNameOffset).
+  V4 flag 0x0004 marks a target-set boundary and the first entry MUST have it.
+- Client rules: an empty referral list MUST fail with STATUS_OBJECT_PATH_NOT_FOUND; an ill-formed response MUST fail with
+  STATUS_INVALID_NETWORK_RESPONSE; STATUS_PATH_NOT_COVERED from a link target fails the original request, from a root target the
+  client looks up the cache or queries the link attributes and sends a LINK referral (3.1.5.1). The referral cache keys on whole
+  path components, longest match wins, with TTL, TargetHint, TargetFailback and an Interlink flag (3.1.1, 3.1.4.1, 3.1.5.4.5).
+  Domain-joined machinery (BootstrapDC, DomainCache, DOMAIN and DC requests) is skippable for a client that is not domain-joined.
+- DFSC examples 4.3, 4.5 and 4.6 are prose and images; the hex dumps and the 3.1.4.1 flowcharts are images, so there are no test
+  vectors from this source. Not read: 4.1, 4.2, 4.4, 1.5.x, 3.1.2, 3.1.3, 3.1.6 and the footnote bodies.
+- Every DFS referral exchange is a read-only query. The state it creates is a session and tree connect to IPC$ (MS-SMB2 3.2.4.20.3).
+
+### MS-FSA (subagent report)
+
+- 2.1.5.6.3 directory queries: FirstQuery is TRUE when Open.QueryPattern is empty. With no records to return, FirstQuery TRUE gives
+  STATUS_NO_SUCH_FILE and FirstQuery FALSE gives STATUS_NO_MORE_FILES. RestartScan alone does not select NO_SUCH_FILE; the
+  restart-with-nonempty-pattern case reads as NO_MORE_FILES but is not stated outright. An empty non-root directory queried with a
+  wildcard still returns . and .., so it does not give NO_SUCH_FILE. An invalid pattern is STATUS_OBJECT_NAME_INVALID, a non-directory
+  open is STATUS_INVALID_PARAMETER, a buffer too small for one entry is STATUS_INFO_LENGTH_MISMATCH, and a first record that does not
+  fit returns a partial name with STATUS_BUFFER_OVERFLOW.
+- 2.1.5.3 read: zero-length returns success with 0 bytes, before the EOF test; ByteOffset at or past the stream size is
+  STATUS_END_OF_FILE; a read crossing the end is truncated and succeeds; negative offset or overflow is STATUS_INVALID_PARAMETER.
+  Together with the server rule in 3.3.5.12 this is the project's end-of-file rule for `cli.read`.
+
+### MS-SMB2 3.3 remainder (server side; what a client will see)
+
+- 3.3.1.3 to 3.3.1.18, 3.3.2.x: data model and timers read. Timers (oplock, lease acknowledgment, durable and resilient scavenger)
+  must be smaller than the client request-expiry time (3.2.6.1). Leases are scoped by client GUID, not by connection.
+- 3.3.4.6 and 3.3.4.7: break notifications use MessageId 0xFFFFFFFFFFFFFFFF, SHOULD NOT be signed; a lease break with exactly READ
+  caching has no acknowledgment; a lease break notification has SessionId 0. 3.3.4.17: a server-closed open sends STATUS_NOTIFY_CLEANUP
+  for any pending CHANGE_NOTIFY.
+- 3.3.5.9.x durable, lease, app-instance and SVHDX contexts: stale reconnects mostly fail with STATUS_OBJECT_NAME_NOT_FOUND, a
+  different user with STATUS_ACCESS_DENIED, bad context combinations with STATUS_INVALID_PARAMETER; the durable v2 timeout is capped
+  at 300 seconds and the client must use the response value; an AppInstanceId version clash is STATUS_FILE_FORCED_CLOSED. All write
+  or state-creating; none enters a row.
+- 3.3.5.13, 3.3.5.14 write and lock: read for statuses only, out of scope. 3.3.5.15 common: the IS_FSCTL flag is required, FileId
+  must be all ones for DFS referral, network interface, validate negotiate and pipe wait.
+- 3.3.5.15.12 validate negotiate: a mismatch, or any 3.1.1 connection, makes the server drop the connection with no status. A
+  client should not send it on 3.1.1. 3.3.5.15.2 DFS referral: STATUS_FS_DRIVER_REQUIRED if the share is not DFS-capable.
+  3.3.5.15.10 pipe wait: STATUS_OBJECT_NAME_NOT_FOUND, STATUS_INVALID_DEVICE_REQUEST, STATUS_IO_TIMEOUT. 3.3.5.15.11 network
+  interfaces: an unsigned request MAY get STATUS_ACCESS_DENIED, non-3.x MAY get STATUS_NOT_SUPPORTED. 3.3.5.15.1 snapshots:
+  MaxOutputResponse below 16 is STATUS_INVALID_PARAMETER; too small a buffer returns the count and the size needed with success.
+- 3.3.5.20.3 query security: too small a buffer is STATUS_BUFFER_TOO_SMALL with the required length in the error data (an error
+  context with ByteCount 12 on 3.1.1, ByteCount 4 on earlier dialects), never a partial descriptor. 3.3.5.20.4 query quota:
+  STATUS_NOT_SUPPORTED without quota support; STATUS_BUFFER_TOO_SMALL for a buffer below one entry.
+- 3.3.5.22.1 and 3.3.5.22.2 acknowledgments: STATUS_INVALID_DEVICE_STATE, STATUS_INVALID_OPLOCK_PROTOCOL, STATUS_UNSUCCESSFUL and
+  STATUS_REQUEST_NOT_ACCEPTED by condition; a read-only client that holds nothing never sends one.
+
+### Other documents and what is still unread
+
+MS-RSVD pages are present (SVHDX contexts 2.2.4.12, .31, .32, .33; out of scope). MS-PCCRC lists v1 in 2.3 and v2 in 2.4 but the
+pages are not downloaded. MS-WPO 7.1.4 (name resolution cited by MS-SMB2 3.2.4.2.1) is not downloaded. Both need an owner decision
+on `primarysource openspecs sync`. Unread in MS-SMB2: 3.3.5.15.13 to 3.3.5.15.19 (write-capable FSCTLs), the 3.3.5.9.4, .5 and .9
+children were read earlier, section 6 footnote bodies (not in the tool output). Unread elsewhere: MS-FSCC FSCTL numeric codes,
+MS-FSCC 2.3.x bodies for pipe wait and peek, MS-SMB 2.2.4.5.2, MS-CIFS 2.2.2.1 and 3.3.5.42, and the bodies of MS-NLMP, MS-SPNG and
+MS-KILE (the `gsskit` side of D1).

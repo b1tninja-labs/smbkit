@@ -51,12 +51,12 @@ holds the full record. No field, number or section here comes from memory.
 | [open] | `cli.state`: a client state machine with credits, message ids and no I/O: bytes in, bytes out, events out (M2) | MS-SMB2 3.1.5.2, 3.2.5.1.4, 3.2.5.1.5, 3.2.5.1.7 (read); 3.2.4.1.3 to 3.2.4.1.6, 3.2.5.1.2, 3.2.5.1.9, 3.2.7.1 not read | (to be written) |
 | [open] | `cli.list`: list a directory through create, query directory and close (M2) | MS-SMB2 3.2.4.3, 3.2.5.7, 3.2.4.17, 3.2.5.15, 3.2.4.5 (read) | (to be written) |
 | [open] | `cli.read`: read a range of a file through create and read, bounded and never allocating from a hostile length (M2) | MS-SMB2 3.2.4.6, 3.2.5.11, 3.2.5.1.7 (read) | (to be written) |
-| [open] | `cli.refuse-smb1`: an SMB1-only or SMB1-upgrade reply ends the connection with a named error (M2) | MS-SMB2 3.2.4.2.2.1, 3.2.4.2.2.2, 3.2.5.2 (read); the SMB1 message form needs MS-CIFS (no pages) | (to be written) |
+| [open] | `cli.refuse-smb1`: an SMB1-only or SMB1-upgrade reply ends the connection with a named error (M2) | MS-SMB2 3.2.4.2.2.1, 3.2.4.2.2.2, 3.2.5.2 (read); MS-CIFS 2.2.4.52.1, 2.2.3.1, MS-SMB 2.2.4.5.1 (read; MS-CIFS pages became readable on 2026-12-19); MS-SMB 2.2.4.5.2 not read | (to be written) |
 | [open] | `net.tcp445`: a std TCP adapter on the direct-TCP port with the length framing, timeouts and a size cap (M3) | MS-SMB2 1.9, 2.1 (read); IANA service-names `microsoft-ds` 445 (not re-read) | (to be written) |
 | [open] | `cli.bin`: `smbkit-cli ls|cat|stat` with credentials from the environment or a prompt, never from arguments (M3) | PLAN.md | (to be written) |
 | [open] | `disk.bytesource`: a file on a share is a `diskkit::ByteSource` behind a feature (M3) | `diskkit/src/source.rs` | (to be written) |
 | [open] | `hostile.sweep`: mutated and truncated inputs for every codec cause errors and never a panic or an unbounded allocation (M3) | AGENTS.md invariant | (to be written) |
-| [open] | `dfs.referral`: DFS referral through the ioctl, bounded and followed only to hosts the caller allows (M4) | MS-SMB2 3.2.4.20.3, 3.2.5.14.4 (read); MS-DFSC (no pages: blocked) | (to be written) |
+| [open] | `dfs.referral`: DFS referral through the ioctl, bounded and followed only to hosts the caller allows (M4) | MS-SMB2 3.2.4.20.3, 3.2.5.14.4 (read); MS-DFSC 2.2.2 to 2.2.5.4, 3.1.1, 3.1.4.1 to 3.1.5.4.5 (read; pages became readable on 2026-12-19); FSCTL numeric codes from MS-FSCC not read | (to be written) |
 | [open] | `pipe.transceive`: open a named pipe and exchange bytes for `msrpckit` (M4) | MS-SMB2 3.2.4.20.4 (read); MS-FSCC 2.3.47 (read); 3.2.5.14.5 not read | (to be written) |
 | [open] | `live.samba`: list and read against a Samba server the owner names; signing on, then encryption on (M5) | owner decision D6 | (to be written) |
 | [open] | `live.windows`: the same against a Windows file server the owner names (M5) | owner decision D6 | (to be written) |
