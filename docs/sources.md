@@ -97,3 +97,45 @@ confirmed in 2.3.1 before a numeric value goes into code.
 Noted, not taken: D1 for `auth.trait` and `auth.spnego-glue` (which provider supplies the GSS token and session key); D6 for
 `live.samba` and `live.windows` (no host is named); D4 for any publication step. D5 (write support) is not needed by any row.
 `kit.link` and `kit.stubs` are not reading tasks and were not touched.
+
+## Read in the second pass (2026-12-19)
+
+MS-SMB2 (read in full unless noted): 2.2.1.2 Signature (para 32); 2.2.8; 2.2.9.1; 2.2.10 para 14 (MaximalAccess); 2.2.12;
+2.2.13.1, 2.2.13.1.1, 2.2.13.1.2 (access masks); 2.2.13.2 para 12 and 2.2.14.2 (context name tables); 2.2.2.2.1 paras 1-15 and
+2.2.2.2.2 (symlink and share-redirect error data); 2.2.3.1.3, 2.2.3.1.5, 2.2.3.1.6; 2.2.4.1.1 to 2.2.4.1.7; 2.2.37.1; 2.2.42
+(intro only); 3.2.1.1 to 3.2.1.5 and 3.2.1.7; 3.2.4.1.2 to 3.2.4.1.7; 3.2.4.2, 3.2.4.2.3, 3.2.4.22, 3.2.4.23; 3.2.5.1, 3.2.5.1.1.2,
+3.2.5.1.2, 3.2.5.1.6, 3.2.5.1.8, 3.2.5.1.9; 3.2.5.3, 3.2.5.4, 3.2.5.9, 3.2.5.14.5; 3.2.5.5 paras 31-56; 3.2.5.11 paras 21-23;
+3.2.7.1.
+
+MS-FSCC: 2.1.1 (time is 100 ns ticks since 1601-01-01 UTC); 2.1.5.1 (dot names are not sent on the wire; `..` at share root
+is `.`); 2.1.5.2 (illegal characters, 1 to 255 characters); 2.1.6 (share name, at most 80 characters, illegal set listed);
+2.1.9 and 2.1.10 (file ids; 0 means unsupported, all-ones means not establishable; both ignored); 2.4.15 FILE_FULL_DIR_INFORMATION;
+2.4.18 FILE_ID_64_EXTD_BOTH_DIR_INFORMATION; 2.4.19 FILE_ID_64_EXTD_DIR_INFORMATION; 2.4.20 FILE_ID_ALL_EXTD_BOTH_DIR_INFORMATION
+(table read, trailing error table cut); 2.4.21 FILE_ID_ALL_EXTD_DIR_INFORMATION (error table cut); 2.4.23
+FILE_ID_EXTD_DIR_INFORMATION; 2.4.24 FILE_ID_FULL_DIR_INFORMATION; 2.5.1 flags table and name fields (FileFsAttributeInformation);
+2.5.4 FILE_FS_FULL_SIZE_INFORMATION; 2.5.9 FILE_FS_VOLUME_INFORMATION; 2.6 attribute value table.
+
+Findings from this pass:
+
+- Directory entries in every class read are 8-byte aligned, NextEntryOffset decides the next entry and is zero on the last, and
+  padding is ignored. FileIndex is to be ignored. When FileAttributes has the reparse bit, EaSize (2.4.15, 2.4.24) holds the
+  reparse tag; the extended classes carry a separate ReparsePointTag instead.
+- The `Reserved` field in 2.4.24 and `FileId` zero or all-ones values are ignored, never an error.
+- 2.4.21 and 2.4.20 are `FileIdAllExtd...` classes; their FileId and FileId128 both appear. The spec table for 2.4.21 renders
+  oddly (bit columns 0-33); the field list below it is the authority and was used.
+- STATUS_BUFFER_OVERFLOW (0x80000005) with a partial FileSystemName or VolumeLabel is a success-with-warning shape, to be
+  handled by `err.status` and not treated as a failure. STATUS_INFO_LENGTH_MISMATCH is 0xC0000004 (2.5.1).
+- Volume label longer than 32 characters is returned truncated with STATUS_SUCCESS (2.5.9).
+
+No decision was taken in this pass.
+
+Still not read after this pass (the earlier "Not read" list stands except for the items above): MS-SMB2 2.2.2.2.1 para 16 on
+and 2.2.2.2.1.1; 2.2.2.2.2.1; 2.2.9.2.x; the individual create-context bodies under 2.2.13.2.x and 2.2.14.2.x; 2.2.31.1 to
+2.2.31.3; 2.2.32.x; 2.2.42.x and 2.2.43.x bodies; 2.2.44; 3.1.1 to 3.1.3, 3.1.4.4, 3.1.5.3; 3.2.1.6 and 3.2.1.8 to 3.2.1.11;
+3.2.2.x; 3.2.3; 3.2.4.2.1; 3.2.4.3.x; 3.2.4.4; 3.2.4.9 to 3.2.4.21 apart from those listed; 3.2.4.24 to 3.2.4.29; 3.2.5.3.2
+and 3.2.5.3.3 (reauthentication and binding, out of scope); 3.2.5.7.x; 3.2.5.8; 3.2.5.10; 3.2.5.12 to 3.2.5.14 apart from
+3.2.5.14.4, .5 and .12; 3.2.5.16; 3.2.5.18 to 3.2.5.20; 3.2.6.x; 3.2.7.2; all of 3.3 and 4 (the protocol examples are the
+only wire samples). MS-FSCC: 2.4.2 FileAllInformation, 2.1.2 reparse structures, 2.2 status codes. MS-ERREF 2.3.1: only
+STATUS_MORE_PROCESSING_REQUIRED, STATUS_BUFFER_OVERFLOW and STATUS_NO_MORE_FILES were seen, so the values of the other codes
+named in MS-SMB2 are unconfirmed. MS-DTYP 2.4.6; MS-NLMP, MS-SPNG, MS-KILE (the D1 provider); RFC 4493, 4543, 5084, 4309 and
+SP800-108. No pages exist for MS-CIFS, MS-DFSC; MS-SMB was not rechecked.

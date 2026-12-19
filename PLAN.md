@@ -11,7 +11,7 @@ A Rust workspace. `smbkit` is the SMB 2.0.2 to 3.1.1 wire codec plus a sans-I/O 
 ## Language
 
 Rust, sans-I/O core, a separate `std` adapter and a CLI, following `rdpkit`, `dnskit`, `pcapkit` and `diskkit`. This is a
-recommendation for the owner to confirm (decision D2); Python bindings are a later question.
+recommendation for the owner to confirm (decision D2); Python bindings are a later question. (D2 was confirmed as Rust on 2026-12-19.)
 
 ## Depends on
 
@@ -30,7 +30,9 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
 name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
 used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
-in `docs/design-memo.md`. No decision was taken for the owner.
+in `docs/design-memo.md`. No decision was taken for the owner. (Amended 2026-12-19: D1, D2 and D3 have since been decided by the owner, see below; the text above is kept as it was written.)
 
 Decided by the owner on 2026-12-19: D1 is to extract `gsskit` from `rdpkit` (plan shell at `D:\code\gsskit`); D2 is Rust. Until `gsskit` exists, the interim
-provider is the `rdpkit` NTLM, SPNEGO and Kerberos modules by path dependency. D3 (name) and D4 (licence) are still open.
+provider is the `rdpkit` NTLM, SPNEGO and Kerberos modules by path dependency. D3 is decided too (relayed 2026-12-19): the names `smbkit`, `msrpckit`, `scsikit`, `iscsikit` and `gsskit` stay as named. Names are still unchecked on crates.io, PyPI and GitHub and nothing is reserved. D4 (licence, visibility, remotes) is still open, and so are D5 to D8.
+
+Update to the paragraph above: D1, D2 and D3 are decided; D4 to D8 remain with the owner.
