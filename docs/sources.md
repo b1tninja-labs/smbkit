@@ -79,7 +79,7 @@ confirmed in 2.3.1 before a numeric value goes into code.
   contexts of any other type, so "skipped without error" holds for the response direction only. The request form in 2.2.3.1 says
   the server must accept contexts in any order.
 - `cli.refuse-smb1`: 3.2.4.2.2.1 (multi-protocol negotiate) builds an SMB_COM_NEGOTIATE message and refers to MS-CIFS and MS-SMB,
-  which have no pages here. 3.2.4.2.2.2 (SMB2-only negotiate) does not, so the row can be met without MS-CIFS by sending only
+  which have no pages here. 3.2.4.2.2.2 (SMB2-only negotiate) does not, so the row can be met without MS-CIFS by sending only [Superseded: the MS-CIFS and MS-SMB pages are readable, see the sixth pass.]
   the SMB2 form and treating any other protocol id in the reply as an error. Whether to also offer the multi-protocol form is
   not decided here.
 - `sess.keys`: 3.1.4.2 fixes the KDF (counter mode, HMAC-SHA256, output length from the negotiated cipher). The per-dialect
@@ -163,7 +163,7 @@ NOT_A_DIRECTORY 0xC0000103; CANCELLED 0xC0000120; FILE_CLOSED 0xC0000128; FS_DRI
 USER_SESSION_DELETED 0xC0000203; PATH_NOT_COVERED 0xC0000257; DFS_UNAVAILABLE 0xC000026D; NETWORK_SESSION_EXPIRED 0xC000035C;
 FILE_NOT_AVAILABLE 0xC0000467. All carry the STATUS_ prefix.
 
-STATUS_SMB_BAD_TID is not in MS-ERREF. A subagent cited MS-CIFS 2.2.4.51.2 for 0x00050002, but MS-CIFS has no pages here, so that
+STATUS_SMB_BAD_TID is not in MS-ERREF. A subagent cited MS-CIFS 2.2.4.51.2 for 0x00050002, but MS-CIFS has no pages here, so that [Superseded: MS-CIFS pages are readable and show the value, see the sixth and ninth passes.]
 value is unverified and must not be used. MS-ERREF lists two STATUS_SMB_* codes: NO_PREAUTH_INTEGRITY_HASH_OVERLAP 0xC05D0000 and
 BAD_CLUSTER_DIALECT 0xC05D0001. MS-FSCC 2.2 says BUFFER_OVERFLOW is a warning, not an error.
 
@@ -249,7 +249,7 @@ context. The rows `sign.apply`, `sess.keys` and `enc.*` therefore need vectors f
 MS-SMB2: 3.1.4.4.1; the bodies of examples 4.4, 4.5, 4.6, 4.8 and 4.9 (cut); 3.2.4.20.x apart from .3 and .4; 3.2.5.1.1 (parent
 heading, no text); 3.2.5.14.1 to .3, .6, .8 to .11 and .13 were read for pattern only; 3.2.5.19.x; 3.3. Not retrievable: the
 footnote bodies (timer defaults, product behaviour); 2.2.3.1.3 compression algorithm numbers (not requested); MS-PCCRC (hash
-payloads); MS-RSVD (SVHDX). MS-NLMP, MS-SPNG, MS-KILE bodies. MS-CIFS, MS-DFSC and MS-SMB: no pages, so
+payloads); MS-RSVD (SVHDX). MS-NLMP, MS-SPNG, MS-KILE bodies. MS-CIFS, MS-DFSC and MS-SMB: no pages, so [Superseded for MS-CIFS, MS-DFSC and MS-SMB: pages are readable, see the sixth pass.]
 STATUS_SMB_BAD_TID and the SMB1 negotiate form stay unverified.
 
 ## Read in the fifth pass (2026-12-19)
@@ -346,7 +346,7 @@ MS-SMB2: 3.3.1.3, .4, .6, .9 to .12, .16 to .18; 3.3.2.1, .2, .4, .5; 3.3.4.5 to
 3.3.5.9.x children other than .4, .5 and .9; 3.3.5.13 and 3.3.5.14 beyond their first blocks; 3.3.5.15.x; 3.3.5.20.3 and .4;
 3.3.5.21.x; 3.3.5.22.1 and .2. 3.3.2, 3.3.5.2.1, 3.3.6 and 3.3.7 parents have no text. Section 6 footnote bodies are not in the
 tool output. Other documents: MS-FSA (NO_SUCH_FILE versus NO_MORE_FILES), MS-PCCRC, MS-RSVD, MS-WPO, and the bodies of MS-NLMP,
-MS-SPNG and MS-KILE (the `gsskit` side of D1). MS-CIFS, MS-DFSC and MS-SMB have no pages here.
+MS-SPNG and MS-KILE (the `gsskit` side of D1). MS-CIFS, MS-DFSC and MS-SMB have no pages here. [Superseded for MS-CIFS, MS-DFSC and MS-SMB: pages are readable, see the sixth pass.]
 
 ## Read in the sixth pass (2026-12-19)
 
@@ -616,3 +616,27 @@ Needing an owner decision (download): MS-WPO, MS-PCCRC. Belonging to `gsskit` (D
 needed by a row: MS-SMB2 sections 7 and 8; MS-CIFS footnotes <77> to <89> and MS-SMB footnotes <41> and <42>; MS-DFSC 3.1.4.1
 flowchart figures (images); SP 800-38D IV-length wording; MS-SMB2 3.1.4.2 text was read in an earlier pass. No source exists for
 signing, key-derivation or encryption test vectors beyond RFC 4493 and the NIST CCM examples.
+
+## Read in the ninth pass (2026-12-20)
+
+An independent re-read of the key-derivation sections, relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a`. It is subagent
+output through `primarysource openspecs` that I did not re-check; recheck before a row is changed. Read: MS-SMB2 3.1.4.2 (whole),
+3.2.5.3.1 (whole) and 3.3.5.5.3 paragraphs 1 to 121 of 122 or more (the tail was not read).
+
+- Result: every KDF label, context, trailing space, the AES-256 FullSessionKey rule and the client and server role reversal recorded in
+  the fifth pass and in the `sess.keys` row match the pages. Labels, with sizes counting the NUL: 3.1.1 signing "SMBSigningKey" (14),
+  application "SMBAppKey" (10), client-to-server "SMBC2SCipherKey" (16), server-to-client "SMBS2CCipherKey" (16), each with the
+  pre-authentication integrity hash as context. 3.0 and 3.0.2: signing "SMB2AESCMAC" (12) with "SmbSign" (8); application "SMB2APP"
+  (8) with "SmbRpc" (7); client-to-server "SMB2AESCCM" (11) with "ServerIn " (10, trailing blank); server-to-client "SMB2AESCCM" with
+  "ServerOut" (10). The KDF is SP800-108 section 5.1 counter mode, r = 32, PRF HMAC-SHA256, and L is 128 for AES-128-CCM and GCM and 256
+  for AES-256-CCM and GCM. The client hashes only the final SESSION_SETUP request into the context, not the final response.
+- Open, and not decided here: 3.1.4.2 says nothing about L for 3.0 and 3.0.2 (there is no CipherId) nor whether L applies to the
+  signing and application keys. The project must state its choice when `sess.keys` is written; this is a design decision for the
+  owner or the row, not something the spec settles.
+- Not read in that pass: 3.1.4.1, 3.1.4.3, 3.2.4.1.1, 3.2.4.1.8, 3.2.5.1.1.1 and 3.2.5.1.3 (the `sign.apply` and `enc.apply` sections;
+  they were read in the M0 pass and not re-read) and the tail of 3.3.5.5.3.
+- STATUS_SMB_BAD_TID 0x00050002: the MS-CIFS pages show "STATUS_SMB_BAD_TID (0x00050002)" in 2.2.4.51.2 and also in 2.2.4.39.2,
+  2.2.4.69.2, 2.2.6.4.2 and 2.2.4.5.2; some pages label it ERRinvtid and others ERRbadtid. This confirms the value given in the sixth
+  pass. The "not normative" caveat of 2.2.2.4 was not re-read, and MS-SMB2 and MS-ERREF were not searched for it, so a row that
+  depends on it should still prefer STATUS_NETWORK_NAME_DELETED (0xC00000C9) as the SMB2-era form.
+- The lines in this file that said MS-CIFS had no pages are marked superseded in place by an appended note; their text is unchanged.
