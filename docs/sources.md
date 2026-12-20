@@ -640,3 +640,35 @@ output through `primarysource openspecs` that I did not re-check; recheck before
   pass. The "not normative" caveat of 2.2.2.4 was not re-read, and MS-SMB2 and MS-ERREF were not searched for it, so a row that
   depends on it should still prefer STATUS_NETWORK_NAME_DELETED (0xC00000C9) as the SMB2-era form.
 - The lines in this file that said MS-CIFS had no pages are marked superseded in place by an appended note; their text is unchanged.
+
+## Read in the tenth pass (2026-12-20)
+
+A second independent read, relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a`: subagent output through `primarysource
+openspecs`, not re-checked by me; recheck before a row is changed.
+
+- 3.1.4.1 signing: the sender MUST zero the 16-byte signature field first. On 3.1.1 a non-empty Connection.SigningAlgorithmId selects
+  the algorithm, otherwise AES-128-CMAC (RFC 4493). AES-GMAC nonce is 12 bytes: the 8-byte MessageId plus 4 bytes of flags (least
+  significant bit 0 for client and 1 for server, the penultimate bit 1 for SMB2 CANCEL, the rest zero). 2.0.2 and 2.1 use HMAC-SHA256,
+  first 16 bytes. The hash covers the whole message including trailing compound padding. Whether to sign is decided in 3.2.4.1.1.
+- 3.1.4.3 encrypting (3.x only): compress first, then encrypt; OriginalMessageSize, SessionId, EncryptionAlgorithm and Flags 0x0001
+  are set; the nonce is fresh and never reused in the session; the signature field carries the tag; the cipher is Connection.CipherId
+  on 3.1.1 and AES-128-CCM otherwise; the associated data is the transform header minus ProtocolId and Signature. The page gives no
+  nonce length or layout.
+- 3.2.4.1.1: the client MUST sign when SessionId is non-zero and SigningRequired is TRUE (on 3.x skipped only when both session and
+  tree are encrypted) and MUST set SMB2_FLAGS_SIGNED; key is Session.SigningKey for session setup, Channel.SigningKey otherwise on 3.x,
+  Session.SessionKey on 2.x.
+- 3.2.4.1.8: the client MUST NOT encrypt on a non-3.x dialect, NEGOTIATE, SESSION_SETUP with BINDING, or a guest session; on 3.x it
+  MUST encrypt when Session, TreeConnect or Share EncryptData is TRUE (anonymous: SHOULD NOT).
+- 3.2.5.1.1.1 receive of a transformed message: MUST disconnect on a too-small message, Flags not 0x0001, session not found, tag
+  failure, nested encryption (0x424D53FD), a nested compressed message failing its checks, SessionId mismatch, or an unaligned
+  compounded response; decryption uses Session.DecryptionKey. The associated-data wording here (Nonce, OriginalMessageSize,
+  Flags/EncryptionAlgorithm, SessionId) differs from 3.1.4.3 and the two must be reconciled when `enc.apply` is written.
+- 3.2.5.1.3: verification is skipped after a successful 3.x decrypt, for MessageId 0xFFFFFFFFFFFFFFFF and for STATUS_PENDING; if
+  SigningRequired the client MUST verify per 3.1.5.1; a failed verification MUST be discarded and the client MAY disconnect.
+- Differences from the roadmap wording, now labelled on the two rows: `sign.apply` says an unsigned or failed reply "is an error",
+  the spec says discard (disconnect optional), so the stricter reading is a project choice; the row also omitted the encrypted-session
+  exemption and the skip cases; `enc.apply`'s "a plaintext reply on an encrypted tree is an error" is not stated in the sections read.
+- MS-CIFS 2.2.2.4: the status table is stated as not normative. No test vectors exist on any of these pages.
+- Not read in that pass: 3.1.5.1 (verify procedure), 3.3.4.1.1, 3.2.5.1.1.2 (compression), the transform and compression header
+  layouts (2.2.41 and 2.2.42 were read in earlier passes), and anything after paragraph 122 of 3.3.5.5.3 (only paragraph 122, a
+  pre-authentication hash step, came back).
