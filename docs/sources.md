@@ -13,6 +13,11 @@ it does not mean the sections a row needs were read.
 | MS-CIFS, MS-SMB, MS-DFSC | catalogued, no pages | needed only for SMB1 refusal and DFS referral; `openspecs_docs` on 2026-12-19 showed MS-CIFS 0/739 and MS-DFSC 0/101 pages stored (MS-SMB not rechecked) |
 | MS-SMBD, QUIC | out of scope | RDMA and QUIC transports are not built |
 
+> Status as of the eighth pass (2026-12-19): the table above and the "Not read" and "Findings" sections below record the state
+> at the end of the M0 pass and are kept as written. They are superseded where a later pass says otherwise: MS-CIFS, MS-SMB and
+> MS-DFSC pages became readable (sixth pass), nearly every MS-SMB2 section on the "Not read" list was read in passes two to seven,
+> and the last section of this file, "Still unread after the eighth pass", is the current list of what remains.
+
 ## Read in the M0 pass (2026-12-19)
 
 Read through `openspecs_read` of the `primarysource` family. Section numbers are the ones the tools return. Nothing was
