@@ -183,7 +183,7 @@ BAD_CLUSTER_DIALECT 0xC05D0001. MS-FSCC 2.2 says BUFFER_OVERFLOW is a warning, n
 
 MS-DTYP 2.4.6 (self-relative security descriptor: Revision 1, Control bit order SR..OD, four u32 offsets, zero offset = absent)
 and 2.4.2.2 (SID: revision 1, at most 15 sub-authorities) were read. RFC 4493 section 4 holds AES-CMAC test vectors (lengths 0,
-16, 40, 64 bytes) and is the only vector source found for the signing primitive. RFC 5084 and RFC 4309 are CMS and IPsec profiles of
+16, 40, 64 bytes) and was the only vector source found for the signing primitive at that pass (see the thirteenth pass). RFC 5084 and RFC 4309 are CMS and IPsec profiles of
 CCM and GCM, not the SMB3 definition. MS-NLMP, MS-SPNG and MS-KILE have pages in openspecs (outline only, bodies not read; they
 belong to the `gsskit` side of decision D1).
 
@@ -604,7 +604,7 @@ Three read-only subagents; `openspecs_*`, `rfc_*` and `nist_*` tools; no sync or
 ### Cryptographic sources
 
 - RFC 4543 (AES-GMAC, proposed standard): GMAC is GCM with an empty plaintext, tag only; the IV and AAD construction in the RFC is
-  for IPsec, not SMB, and it has no test vectors (it points to the GCM paper). RFC 4493 section 4 stays the only CMAC vector source.
+  for IPsec, not SMB, and it has no test vectors (it points to the GCM paper). RFC 4493 section 4 is a CMAC vector source; see the thirteenth pass for others.
 - NIST SP 800-108 rev 1 (final, `sp800-108r1`): counter-mode KDF, K(i) = PRF(KIN, [i]2 || Label || 0x00 || Context || [L]2),
   output the leftmost L bits, r between 1 and 32 bits; the field order and widths are left to the protocol, so the SMB r = 32 and L come
   from MS-SMB2 3.1.4.2 (read earlier), not from this document; no source read states the encoded width of [L]2. No test vectors were found in it.
@@ -728,3 +728,25 @@ Approved by the owner later on 2026-12-25 and added to ROADMAP.md; the drafts be
 |---|---|---|---|
 | [open] | `cli.connect`: over a negotiated connection the client runs SESSION_SETUP legs to final success, tree connects, and on request sends TREE_DISCONNECT then LOGOFF, sending validate-negotiate where 3.2.5.5 requires it; a GSS or status error, a refused guest session or an unsigned 3.1.1 final response ends the attempt with a named error (M2) | MS-SMB2 3.2.4.2, 3.2.4.2.3, 3.2.4.2.4, 3.2.4.22, 3.2.4.23, 3.2.5.3.1, 3.2.5.4, 3.2.5.5, 3.2.5.6 | (to be written) |
 | [open] | `cli.stat`: on a connected tree, open an existing path with FILE_OPEN and attribute access only, query file information, close the handle even when the query fails, and return the attributes or the server status (M3) | MS-SMB2 3.2.4.3, 3.2.4.5, 3.2.4.8, 3.2.5.7, 3.2.5.9, 3.2.5.17 | (to be written) |
+
+## Read in the thirteenth pass (2026-12-25)
+
+Four read-only subagents, plus notes relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a`. I did not re-read the
+sources; `openspecs` and `primarysource` timed out, so the subagents used the `primarysource` command line and local files.
+
+- Correction to earlier passes: offline test vectors do exist beyond RFC 4493 and the CCM appendix. In
+  `D:\reference\c2sp\wycheproof\testvectors_v1` (third party): `aes_ccm_test.json` (88-bit nonce, 128-bit tag, both key sizes),
+  `aes_gcm_test.json`, `aes_gmac_test.json`, `aes_cmac_test.json`, `hmac_sha256_test.json`. RFC 8009 appendix A gives counter-mode
+  HMAC-SHA256 results with a 32-bit counter and 4-byte L; it checks the construction, not SMB's labels, contexts or width. No SMB
+  signing, key-derivation or encryption vector was found. Local CAVP holds only ECDSA and RSA.
+- SP800-108r1 leaves the width and bit order of L to the protocol, so the [L]2 question stays open.
+- Rows: `cli.connect` and `cli.stat` were checked and their anchors amended. The CREATE response holds every non-reserved field of
+  FileNetworkOpenInformation.
+- Review findings not acted on, for the owner: no row tests that the client is read-only by construction (a `codec.readonly` row
+  with a closed set of access bits, dispositions, options and FSCTLs is suggested); `hostile.sweep` is M3 while M1 promises
+  hostile-input safety; M1 and M2 need a capture with its session key to test against real bytes; framing belongs in the core if
+  `cli.state` takes a stream; salts, nonces, GUID and time must be injectable.
+- Cross-project points, for the owner: `msrpckit` needs named-pipe WRITE and READ, which the no-write scope excludes; `gsskit`
+  rejects the delegation flag that 3.2.4.2.3 asks for; no project plans ticket acquisition, so a first CLI may be NTLM only;
+  `auth.trait` should consume `gsskit`'s authenticator trait instead of adding one; `diskkit::ByteSource` is synchronous with an
+  infallible length, so the adapter belongs in the std crate with the length fixed at open.
