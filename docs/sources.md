@@ -213,8 +213,8 @@ context. The rows `sign.apply`, `sess.keys` and `enc.*` therefore need vectors f
 - 2.2.31 request payloads: SRV_READ_HASH (24 bytes, read-only), SRV_COPYCHUNK_COPY and NETWORK_RESILIENCY_REQUEST (not
   read-only). 2.2.32 responses: SRV_SNAPSHOT_ARRAY (enumerates @GMT tokens for TWrp; too-small buffer returns the size needed),
   SRV_REQUEST_RESUME_KEY, SRV_READ_HASH, NETWORK_INTERFACE_INFO (152-byte entries (d), multichannel only), SRV_COPYCHUNK_RESPONSE.
-- 2.2.42 compression transform (ProtocolId 0x424D53FC; unchained 16 bytes, chained payload headers and PATTERN_PAYLOAD_V1 of
-  8 bytes) and 2.2.43 RDMA transform (RDMA only): read in full; algorithm numbers are in 2.2.3.1.3.
+- 2.2.42 compression transform (ProtocolId 0x424D53FC; unchained 16 bytes, PATTERN_PAYLOAD_V1 of 8 bytes; chained payload
+  headers 8 bytes, or 12 with OriginalPayloadSize) and 2.2.43 RDMA transform (RDMA only): read in full; algorithm numbers are in 2.2.3.1.3.
 - 2.2.44.1 and 2.2.44.2: server-to-client notification, only SMB2_NOTIFY_SESSION_CLOSED is defined, no response.
 
 ### MS-SMB2 client behaviour
@@ -302,7 +302,7 @@ carries flag 0x20000000 and DH2Q plus RqLs v2 contexts (4.9).
   "SMBAppKey\0", 3.0 "SMB2APP\0" with "SmbRpc\0"; S2C cipher key 3.1.1 "SMBS2CCipherKey\0", C2S "SMBC2SCipherKey\0", 3.0
   "SMB2AESCCM\0" with "ServerOut\0" and "ServerIn \0" (trailing space). For AES-256 the full session key is the KDF key for the two cipher keys only; signing and application keys use SessionKey. The
   client uses these in reverse roles. These must be checked against 3.1.4.2 and 3.2.5.3.1 (already read) when `sess.keys` is
-  written. The server does not sign the final response for a guest or anonymous session, but on 3.1.1 the client MUST return an error when SMB2_FLAGS_SIGNED is clear on the final SUCCESS response, with no exception (3.2.5.3.1). The "Otherwise"
+  written. The server is not required to sign the final response for a guest or anonymous session, but on 3.1.1 the client MUST return an error when SMB2_FLAGS_SIGNED is clear on the final SUCCESS response, with no exception (3.2.5.3.1). The "Otherwise"
   in step 10 reads as forcing SigningRequired true, which looks ambiguous: take SIGNING_REQUIRED from the negotiated state, not by
   inference.
 - Session-setup errors: binding failures are STATUS_INVALID_PARAMETER, STATUS_REQUEST_NOT_ACCEPTED, STATUS_NETWORK_SESSION_EXPIRED
@@ -697,3 +697,32 @@ footnote claims were checked. Entries found wrong were corrected where they stan
   STATUS_INSUFFICIENT_RESOURCES 0xC000009A; counter mode is section 4.1 in SP800-108 rev 1.
 - For the owner: no row covers session setup with tree connect (M2 promises both) or `stat` (M3). Rows such as `cli.connect` and
   `cli.stat` are suggested and not added.
+
+## Read in the twelfth pass (2026-12-25)
+
+Four read-only subagents, plus notes relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a`. I re-read only MS-SMB2
+3.2.4.2.3 and 3.2.4.2.4; the rest is subagent output. The `primarysource` server timed out, so RFC and NIST statements were not
+rechecked; SP800-38D was read from a local text extraction and not compared with the PDF.
+
+- Open questions. L for 3.0 and 3.0.2 is 128 by inference (3.2.1.3 gives 128-bit signing and application keys, 3.1.4.3 uses
+  AES-128-CCM). L for signing and application keys on 3.1.1 with AES-256 stays open: 3.1.4.2 says 256, the keys are 128-bit, and
+  L is a PRF input, so the two readings give different keys. The encoded width of [L]2, "." and ".." on a wildcard query, the DFS
+  extended string lengths and the associated-data conflict stay open. A 3.0 client has no CipherId in the text read, although
+  3.2.5.1.1.1 requires a non-zero one to decrypt. No cifs or ksmbd source is imported.
+- 3.2.5.1.1.2: with compression not supported or no CompressionIds, a compressed message MUST disconnect. Otherwise disconnect on
+  a short message, an algorithm not negotiated, an oversized OriginalCompressedSegmentSize, a failed decompression, a size
+  mismatch or a wrong inner ProtocolId.
+- 3.2.5.14.5: an error status is returned; on success copy OutputCount bytes from OutputOffset and ignore the input fields.
+- 3.3.4.1.1: an unsigned request gets an unsigned response. Footnote <234>: Windows 8, Server 2012 and unpatched 8.1 and 2012 R2
+  leave some responses unsigned when signing and global encryption are on, unencrypted access is allowed and encryption cannot be used.
+- SP800-38D: 96-bit IVs recommended (SMB's 12-byte nonce matches); at most 2^32 invocations per key unless the IVs are
+  96-bit and deterministic.
+- MS-NLMP 4.2 holds byte vectors for NTLMv1 and NTLMv2; MS-SPNG section 4 is one NegTokenInit2 dump with no keys.
+- Create context bodies read: 2.2.13.2.1, .2, .3, .5, .7, .9 and 2.2.14.2.5, .9.
+
+### Proposed rows, not approved and not in ROADMAP.md
+
+| Status | Obligation | Anchor | Test |
+|---|---|---|---|
+| [open] | `cli.connect`: over a negotiated connection the client runs SESSION_SETUP legs to final success, tree connects, and on request sends TREE_DISCONNECT then LOGOFF, sending validate-negotiate where 3.2.5.5 requires it; a GSS or status error, a refused guest session or an unsigned 3.1.1 final response ends the attempt with a named error (M2) | MS-SMB2 3.2.4.2, 3.2.4.2.3, 3.2.4.2.4, 3.2.4.22, 3.2.4.23, 3.2.5.3.1, 3.2.5.4, 3.2.5.5, 3.2.5.6 | (to be written) |
+| [open] | `cli.stat`: on a connected tree, open an existing path with FILE_OPEN and attribute access only, query file information, close the handle even when the query fails, and return the attributes or the server status (M3) | MS-SMB2 3.2.4.3, 3.2.4.5, 3.2.4.8, 3.2.5.7, 3.2.5.9, 3.2.5.17 | (to be written) |
