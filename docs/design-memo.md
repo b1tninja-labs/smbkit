@@ -74,6 +74,8 @@ and `iscsikit`. W3: verification against hosts the owner names, and the `diskkit
 | CRC-32C | `iscsikit` digests | RFC 3720/7143 define the polynomial; check `rfc_read`. `cryptokit` has CRC-32 only: owner decides to add it there. |
 | Test vectors | all | MS-NLMP has some; MS-SMB2 has few. Real-server runs need hosts the owner names. |
 
+(The MS-CIFS, MS-SMB, MS-DFSC and MS-FSA pages became readable on 2026-12-19; statements here that they are missing are superseded. See docs/sources.md.)
+
 ## Owner decisions
 
 - D1 Extract `gsskit` from `rdpkit` (recommended) or depend on `rdpkit` by path.

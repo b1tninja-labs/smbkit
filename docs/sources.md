@@ -16,7 +16,7 @@ it does not mean the sections a row needs were read.
 > Status as of the eighth pass (2026-12-19): the table above and the "Not read" and "Findings" sections below record the state
 > at the end of the M0 pass and are kept as written. They are superseded where a later pass says otherwise: MS-CIFS, MS-SMB and
 > MS-DFSC pages became readable (sixth pass), nearly every MS-SMB2 section on the "Not read" list was read in passes two to seven,
-> and the last section of this file, "Still unread after the eighth pass", is the current list of what remains.
+> and the eleventh pass at the end of this file corrects earlier entries; where they differ, the later entry holds.
 
 ## Read in the M0 pass (2026-12-19)
 
@@ -201,7 +201,7 @@ context. The rows `sign.apply`, `sess.keys` and `enc.*` therefore need vectors f
 - 2.2.2.2.1 paras 16-19 and 2.2.2.2.1.1: the client takes UnparsedPathLength bytes from the end of the path, appends them to the
   substitute name (or, when RELATIVE is set, replaces the link element), normalizes `.` and `..`, then reissues CREATE. A symlink
   error is a request to reissue, not a write.
-- 2.2.2.2.2.1 MOVE_DST_IPADDR: Type u32 (1 IPv4, 2 IPv6), Reserved u32 ignored, 16-byte address (28 bytes (d)).
+- 2.2.2.2.2.1 MOVE_DST_IPADDR: Type u32 (1 IPv4, 2 IPv6), Reserved u32 ignored, 16-byte address (24 bytes (d)).
 - 2.2.9.2 tree connect context header, 8 bytes; 2.2.9.2.1 REMOTED_IDENTITY asserts an identity and is outside a read-only client.
 - 2.2.13.2 create context envelope (16-byte header: Next, NameOffset, NameLength, Reserved, DataOffset, DataLength); tags are
   network order (ExtA, SecD, DHnQ, DHnC, AlSi, MxAc, TWrp, QFid, RqLs, DH2Q, DH2C) plus 16-byte GUID names for APP_INSTANCE_ID,
@@ -300,9 +300,9 @@ carries flag 0x20000000 and DH2Q plus RqLs v2 contexts (4.9).
 - Session setup final leg (3.3.5.5.3): SessionKey is the first 16 bytes of the GSS key, zero-padded. Labels and contexts as the server
   reports them: signing key 3.1.1 "SMBSigningKey\0" with the pre-auth hash, 3.0 "SMB2AESCMAC\0" with "SmbSign\0"; application key 3.1.1
   "SMBAppKey\0", 3.0 "SMB2APP\0" with "SmbRpc\0"; S2C cipher key 3.1.1 "SMBS2CCipherKey\0", C2S "SMBC2SCipherKey\0", 3.0
-  "SMB2AESCCM\0" with "ServerOut\0" and "ServerIn \0" (trailing space). For AES-256 the KDF key is the full session key. The
+  "SMB2AESCCM\0" with "ServerOut\0" and "ServerIn \0" (trailing space). For AES-256 the full session key is the KDF key for the two cipher keys only; signing and application keys use SessionKey. The
   client uses these in reverse roles. These must be checked against 3.1.4.2 and 3.2.5.3.1 (already read) when `sess.keys` is
-  written. A guest or anonymous session gets no signature on the final response; the client must not require one. The "Otherwise"
+  written. The server does not sign the final response for a guest or anonymous session, but on 3.1.1 the client MUST return an error when SMB2_FLAGS_SIGNED is clear on the final SUCCESS response, with no exception (3.2.5.3.1). The "Otherwise"
   in step 10 reads as forcing SigningRequired true, which looks ambiguous: take SIGNING_REQUIRED from the negotiated state, not by
   inference.
 - Session-setup errors: binding failures are STATUS_INVALID_PARAMETER, STATUS_REQUEST_NOT_ACCEPTED, STATUS_NETWORK_SESSION_EXPIRED
@@ -392,8 +392,9 @@ which is a download and has not been approved, so both stay unread.
   start of the entry; the client must validate them. All entries share one version, read from the first.
 - 2.2.5.1 to 2.2.5.4 entries: first 8 bytes VersionNumber, Size, ServerType (0 link target, 1 root target), ReferralEntryFlags.
   V1 has an inline ShareName and no TTL. V2 adds Proximity u32, TimeToLive u32 and three u16 offsets (DFSPath, DFSAlternatePath,
-  NetworkAddress). V3 and V4 add TimeToLive u32 and either the name-list form (the same three offsets plus a 16-byte ServiceSiteGuid
-  that is ignored) or, with flag 0x0002 set, the domain and DC form (SpecialNameOffset, NumberOfExpandedNames, ExpandedNameOffset).
+  NetworkAddress). V3 and V4 add TimeToLive u32 and either the ordinary form (the same three offsets plus a 16-byte ServiceSiteGuid
+  that is ignored) or, with NameListReferral 0x0002 set (domain and DC referrals), the name-list form (SpecialNameOffset,
+  NumberOfExpandedNames, ExpandedNameOffset).
   V4 flag 0x0004 marks a target-set boundary and the first entry MUST have it.
 - Client rules: an empty referral list MUST fail with STATUS_OBJECT_PATH_NOT_FOUND; an ill-formed response MUST fail with
   STATUS_INVALID_NETWORK_RESPONSE; STATUS_PATH_NOT_COVERED from a link target fails the original request, from a root target the
@@ -408,8 +409,8 @@ which is a download and has not been approved, so both stay unread.
 
 - 2.1.5.6.3 directory queries: FirstQuery is TRUE when Open.QueryPattern is empty. With no records to return, FirstQuery TRUE gives
   STATUS_NO_SUCH_FILE and FirstQuery FALSE gives STATUS_NO_MORE_FILES. RestartScan alone does not select NO_SUCH_FILE; the
-  restart-with-nonempty-pattern case reads as NO_MORE_FILES but is not stated outright. An empty non-root directory queried with a
-  wildcard still returns . and .., so it does not give NO_SUCH_FILE. An invalid pattern is STATUS_OBJECT_NAME_INVALID, a non-directory
+  restart-with-nonempty-pattern case reads as NO_MORE_FILES but is not stated outright. Whether an empty non-root directory queried with a
+  wildcard returns . and .. or NO_SUCH_FILE is open (MS-FSA 2.1.5.6.3). An invalid pattern is STATUS_OBJECT_NAME_INVALID, a non-directory
   open is STATUS_INVALID_PARAMETER, a buffer too small for one entry is STATUS_INFO_LENGTH_MISMATCH, and a first record that does not
   fit returns a partial name with STATUS_BUFFER_OVERFLOW.
 - 2.1.5.3 read: zero-length returns success with 0 bytes, before the EOF test; ByteOffset at or past the stream size is
@@ -509,13 +510,13 @@ FSCTL_MARK_HANDLE, 3.1.1 only, STATUS_NOT_SUPPORTED otherwise; the title and bod
 - Client init and negotiate: RejectGuestAccess TRUE (<106>); AllowInsecureGuestAccess FALSE (<107>); multi-protocol negotiate unless a
   prior dialect is known (<130>); salt 32 bytes (<134>); cipher order GCM-128 then CCM-128, with 256-bit forms on newer builds
   (<135>); compression order Pattern_V1, LZ77, LZ77+Huffman, LZNT1 (<136>); signing order AES-GMAC, AES-CMAC, HMAC-SHA256 (<139>);
-  client Capabilities always has DFS 0x1 (<28>); GSS tokens up to 4 KB (<141>, <143>); no encryption over NetBIOS (<99>); Direct TCP
+  SESSION_SETUP (not NEGOTIATE) Capabilities always has DFS 0x1 (<28>); GSS tokens up to 4 KB (<141>, <143>); no encryption over NetBIOS (<99>); Direct TCP
   first, other addresses after 1000 ms (<129>).
 - Server defaults useful for compatibility: MaxTransact, MaxRead and MaxWrite 65536 over NetBIOS or on 2.0.2, 1048576 on Windows 7 and
   8 era builds, otherwise 8388608 (<275> to <286>); credits minimum 128 and maximum 2048 on client OS, 512 and 8192 on server OS
   (<210>); break acknowledgment timers 35 s (<218>, <221>), session expiration 45 s (<220>, <443>), durable scavenger 16 minutes
-  (<219>), maximum resiliency 300000 ms (<227>); the server goes async when a read is not done in 0.5 ms, a pipe transceive in
-  1 ms (<363>); size limits of 65536 for QUERY_DIRECTORY, CHANGE_NOTIFY and QUERY_INFO output and SET_INFO input give
+  (<219>), maximum resiliency 300000 ms (<227>); the server goes async when a read is not done in 0.5 ms (<363>), a pipe transceive in
+  1 ms (<364>); size limits of 65536 for QUERY_DIRECTORY, CHANGE_NOTIFY and QUERY_INFO output and SET_INFO input give
   STATUS_INVALID_PARAMETER (<408>, <412>, <415>, <428>); NEGOTIATE with DialectCount above 64 is STATUS_INVALID_PARAMETER (<8>);
   nonzero NEGOTIATE Reserved is STATUS_NOT_SUPPORTED on Win8.1 and later (<9>); reserved device names fail CREATE with
   STATUS_ACCESS_DENIED (<305>); a final SESSION_SETUP response is always signed for non-guest, non-anonymous users (<234>).
@@ -605,8 +606,8 @@ Three read-only subagents; `openspecs_*`, `rfc_*` and `nist_*` tools; no sync or
 - RFC 4543 (AES-GMAC, proposed standard): GMAC is GCM with an empty plaintext, tag only; the IV and AAD construction in the RFC is
   for IPsec, not SMB, and it has no test vectors (it points to the GCM paper). RFC 4493 section 4 stays the only CMAC vector source.
 - NIST SP 800-108 rev 1 (final, `sp800-108r1`): counter-mode KDF, K(i) = PRF(KIN, [i]2 || Label || 0x00 || Context || [L]2),
-  output the leftmost L bits, r between 1 and 32 bits; the field order and widths are left to the protocol, so the SMB widths come
-  from MS-SMB2 3.1.4.2 (read earlier), not from this document. No test vectors were found in it.
+  output the leftmost L bits, r between 1 and 32 bits; the field order and widths are left to the protocol, so the SMB r = 32 and L come
+  from MS-SMB2 3.1.4.2 (read earlier), not from this document; no source read states the encoded width of [L]2. No test vectors were found in it.
 - NIST SP 800-38C (CCM) is available (nonce 7 to 13 octets, tag 4 to 16 octets, example vectors in appendix C); SP 800-38D (GCM) is
   available (IV-length wording not read). RFC 5084 and RFC 4309 remain CMS and IPsec profiles, not the SMB definition.
 
@@ -660,8 +661,8 @@ openspecs`, not re-checked by me; recheck before a row is changed.
 - 3.2.4.1.8: the client MUST NOT encrypt on a non-3.x dialect, NEGOTIATE, SESSION_SETUP with BINDING, or a guest session; on 3.x it
   MUST encrypt when Session, TreeConnect or Share EncryptData is TRUE (anonymous: SHOULD NOT).
 - 3.2.5.1.1.1 receive of a transformed message: MUST disconnect on a too-small message, Flags not 0x0001, session not found, tag
-  failure, nested encryption (0x424D53FD), a nested compressed message failing its checks, SessionId mismatch, or an unaligned
-  compounded response; decryption uses Session.DecryptionKey. The associated-data wording here (Nonce, OriginalMessageSize,
+  failure, nested encryption (0x424D53FD), a nested compressed message failing its checks, SessionId mismatch (MUST for NextCommand 0 and for the decompressed case, SHOULD per response in an uncompressed compound),
+  or an unaligned compounded response; decryption uses Session.DecryptionKey. The associated-data wording here (Nonce, OriginalMessageSize,
   Flags/EncryptionAlgorithm, SessionId) differs from 3.1.4.3 and the two must be reconciled when `enc.apply` is written.
 - 3.2.5.1.3: verification is skipped after a successful 3.x decrypt, for MessageId 0xFFFFFFFFFFFFFFFF and for STATUS_PENDING; if
   SigningRequired the client MUST verify per 3.1.5.1; a failed verification MUST be discarded and the client MAY disconnect.
@@ -672,3 +673,27 @@ openspecs`, not re-checked by me; recheck before a row is changed.
 - Not read in that pass: 3.1.5.1 (verify procedure), 3.3.4.1.1, 3.2.5.1.1.2 (compression), the transform and compression header
   layouts (2.2.41 and 2.2.42 were read in earlier passes), and anything after paragraph 122 of 3.3.5.5.3 (only paragraph 122, a
   pre-authentication hash step, came back).
+
+## Read in the eleventh pass (2026-12-24)
+
+Four read-only subagents checked this file and the roadmap against the sources. I re-read only MS-SMB2 3.2.5.3.1 and MS-DFSC
+2.2.5.3; the rest is subagent output. About 80 crypto and session assertions, 150 numeric values and 200 DFS, SMB1, framing and
+footnote claims were checked. Entries found wrong were corrected where they stand.
+
+- Corrected: the 3.1.1 client rule for an unsigned final SESSION_SETUP response; which keys use FullSessionKey; the DFS V3 and V4
+  form names; MOVE_DST_IPADDR is 24 bytes; footnotes <364> and <28>; the SessionId-mismatch strength; the SP800-108 width source;
+  the MS-FSA empty-directory statement is now open.
+- MS-SMB2 3.1.5.1 (verify): save the signature, zero the field, compute over the whole message including compound padding,
+  compare 16 bytes; a GMAC nonce for a server message carries the server role bit. 3.3.5.5.3 has 122 paragraphs and is now read
+  whole, so the "tail not read" notes are closed. Non-final legs hash request then response on 3.1.1.
+- Associated data: 2.2.41 is ProtocolId 4, Signature 16, Nonce 16, OriginalMessageSize 4, Reserved 2, Flags 2, SessionId 8.
+  3.1.4.3 covers offsets 20 to 51; 3.2.5.1.1.1 names the same fields without Reserved and also lists the ciphertext. Using the 32
+  bytes as received is an inference with no test vector. The AEAD nonce is the first 11 (CCM) or 12 (GCM) bytes.
+- 3.1.4.3 itself cites RFC 5084 and RFC 4309, so they bear on the SMB AEAD even though they are CMS and IPsec profiles.
+- The client also MUST disconnect on a transformed message when encryption is not supported or CipherId is 0. 3.2.5.1.3 needs a
+  session that 3.2.5.3.1 creates, so the keys must be derived before the final response is verified.
+- Also: LZ4 (0x0005) is appended to the compression order on newer builds (<136>); <129> gives 1000 ms for Windows 7 and 500 ms for
+  Vista SP1; a chained payload header is 12 bytes when OriginalPayloadSize is present; PIPE_PEEK also lists
+  STATUS_INSUFFICIENT_RESOURCES 0xC000009A; counter mode is section 4.1 in SP800-108 rev 1.
+- For the owner: no row covers session setup with tree connect (M2 promises both) or `stat` (M3). Rows such as `cli.connect` and
+  `cli.stat` are suggested and not added.

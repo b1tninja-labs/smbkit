@@ -21,7 +21,7 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 
 - A server.
 - Write, set-info, delete, rename and lock requests (owner decision D5). The first types do not offer them.
-- SMB1/CIFS: the client detects an SMB1-only server and refuses. MS-CIFS and MS-SMB have no pages in `primarysource`.
+- SMB1/CIFS: the client detects an SMB1-only server and refuses. MS-CIFS and MS-SMB have no pages in `primarysource`. (Superseded: readable since 2026-12-19, see docs/sources.md.)
 - Multichannel, RDMA (MS-SMBD), SMB over QUIC, leases and oplocks, durable handles, change notify, compounding beyond what read needs.
 - A second NTLM, SPNEGO or Kerberos implementation (owner decision D1).
 
