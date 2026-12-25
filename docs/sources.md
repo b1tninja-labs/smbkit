@@ -722,6 +722,8 @@ rechecked; SP800-38D was read from a local text extraction and not compared with
 
 ### Proposed rows, not approved and not in ROADMAP.md
 
+Approved by the owner later on 2026-12-25 and added to ROADMAP.md; the drafts below are kept as written.
+
 | Status | Obligation | Anchor | Test |
 |---|---|---|---|
 | [open] | `cli.connect`: over a negotiated connection the client runs SESSION_SETUP legs to final success, tree connects, and on request sends TREE_DISCONNECT then LOGOFF, sending validate-negotiate where 3.2.5.5 requires it; a GSS or status error, a refused guest session or an unsigned 3.1.1 final response ends the attempt with a named error (M2) | MS-SMB2 3.2.4.2, 3.2.4.2.3, 3.2.4.2.4, 3.2.4.22, 3.2.4.23, 3.2.5.3.1, 3.2.5.4, 3.2.5.5, 3.2.5.6 | (to be written) |
