@@ -82,7 +82,7 @@ and `iscsikit`. W3: verification against hosts the owner names, and the `diskkit
 - D2 Rust for all four (recommended, following `rdpkit`/`dnskit`/`diskkit`); Python bindings later or never.
 - D3 Names `smbkit`, `msrpckit`, `scsikit`, `iscsikit`: not checked against crates.io/PyPI/GitHub (no network was used).
 - D4 Licence, public or private, remotes, `publish = false`.
-- D5 Write support, ever, and its policy.
+- D5 Write support, ever, and its policy. Decided in part: named pipes only, no file writes. Owner answer relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a` on 2026-12-25, to "May smbkit write to named pipes, with file writes still excluded?": "Pipes only".
 - D6 Which real servers or targets may be used for verification (the `nas` Samba host? a VM?). No connection was made.
 - D7 Whether to add CRC-32C to `cryptokit`.
 - D8 Whether T10 documents may be added and how.

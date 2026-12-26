@@ -20,7 +20,7 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 ## What is deliberately not built
 
 - A server.
-- Write, set-info, delete, rename and lock requests (owner decision D5). The first types do not offer them.
+- Write, set-info, delete, rename and lock requests (owner decision D5). The first types do not offer them. Amended for D5: named-pipe writes are allowed, file writes are not; set-info, delete, rename and lock stay excluded. Owner answer relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a` on 2026-12-25, to "May smbkit write to named pipes, with file writes still excluded?": "Pipes only".
 - SMB1/CIFS: the client detects an SMB1-only server and refuses. MS-CIFS and MS-SMB have no pages in `primarysource`. (Superseded: readable since 2026-12-19, see docs/sources.md.)
 - Multichannel, RDMA (MS-SMBD), SMB over QUIC, leases and oplocks, durable handles, change notify, compounding beyond what read needs.
 - A second NTLM, SPNEGO or Kerberos implementation (owner decision D1).
