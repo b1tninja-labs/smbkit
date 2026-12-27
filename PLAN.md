@@ -28,7 +28,7 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 ## Owner decisions that touch this project
 
 D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
-name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be (Since 2026-12-25 D5 is decided for writes: read-only by default, file writes explicitly enabled; delete, rename, set-info and lock are not decided. The command line gains `put` behind an explicit flag, and named-pipe I/O.)
+name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be (Since 2026-12-25 D5 is decided for writes: read-only by default, file writes explicitly enabled; delete, rename, set-info and lock are not decided. The command line gains `put` behind an explicit flag, and named-pipe I/O.) Kerberos delegation is opt-in and off by default. The default departs from the MS-SMB2 3.2.4.2.3 client requirement to request it, and the opt-in depends on `gsskit` support that does not exist yet. Owner answer relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a` (recorded 2026-12-27), to "Should smbkit leave out Kerberos delegation for now?" with the choices "Leave it out" or "Add it as opt-in": "Add it as opt-in".
 used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
 in `docs/design-memo.md`. No decision was taken for the owner. (Amended 2026-12-19: D1, D2 and D3 have since been decided by the owner, see below; the text above is kept as it was written.)
 

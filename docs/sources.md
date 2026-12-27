@@ -764,3 +764,7 @@ file writes explicitly enabled. The `codec.readonly` row suggested above became 
   SMB needs 11; `gsskit::Authenticator` exists and refuses delegation; no project covers ticket acquisition.
 - Open for the owner: delegation; where the `msrpckit` transport adapter over SMB lives, and who splits the byte stream into PDUs
   (no crate implements it today); Kerberos ticket acquisition or an NTLM-only first CLI.
+
+### Delegation decided
+
+Kerberos delegation is opt-in and off by default, which departs from MS-SMB2 3.2.4.2.3 in the default case. Owner answer relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a` (recorded 2026-12-27), to "Should smbkit leave out Kerberos delegation for now?" with the choices "Leave it out" or "Add it as opt-in": "Add it as opt-in". This closes the delegation item in the fourteenth pass.
