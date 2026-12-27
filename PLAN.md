@@ -28,7 +28,7 @@ recommendation for the owner to confirm (decision D2); Python bindings are a lat
 ## Owner decisions that touch this project
 
 D1 authentication provider (extract `gsskit` from `rdpkit`, or depend on it by path); D2 language and bindings; D3 the
-name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be
+name (unchecked on crates.io, PyPI and GitHub); D4 licence, visibility and remotes; D5 write support; D6 which hosts may be (Since 2026-12-25 D5 is decided for writes: read-only by default, file writes explicitly enabled; delete, rename, set-info and lock are not decided. The command line gains `put` behind an explicit flag, and named-pipe I/O.)
 used for live verification (nothing has connected anywhere); D7 CRC-32C in `cryptokit`; D8 T10 documents. The full list is
 in `docs/design-memo.md`. No decision was taken for the owner. (Amended 2026-12-19: D1, D2 and D3 have since been decided by the owner, see below; the text above is kept as it was written.)
 

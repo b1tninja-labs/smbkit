@@ -83,6 +83,9 @@ and `iscsikit`. W3: verification against hosts the owner names, and the `diskkit
 - D3 Names `smbkit`, `msrpckit`, `scsikit`, `iscsikit`: not checked against crates.io/PyPI/GitHub (no network was used).
 - D4 Licence, public or private, remotes, `publish = false`.
 - D5 Write support, ever, and its policy. Decided in part: named pipes only, no file writes. Owner answer relayed by session `local_56a5ee28-27a3-42d3-b909-a14b9245077a` on 2026-12-25, to "May smbkit write to named pipes, with file writes still excluded?": "Pipes only". Later owner answer, relayed by the same session on 2026-12-25, to a proposal that the codec encode writes as the protocol defines them and that client and CLI be read-only by default with file writes a later, explicitly enabled feature: "is this just part of the no io design? i see. we do want write support". This supersedes the "no file writes" wording above; delete, rename, set-info and lock are not decided by it.
+
+Statements in this memo that `smbkit` is read-only or that write support is not built are superseded: it is read-only by default, with
+file writes explicitly enabled (D5, 2026-12-25).
 - D6 Which real servers or targets may be used for verification (the `nas` Samba host? a VM?). No connection was made.
 - D7 Whether to add CRC-32C to `cryptokit`.
 - D8 Whether T10 documents may be added and how.

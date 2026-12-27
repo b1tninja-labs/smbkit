@@ -750,3 +750,17 @@ sources; `openspecs` and `primarysource` timed out, so the subagents used the `p
   rejects the delegation flag that 3.2.4.2.3 asks for; no project plans ticket acquisition, so a first CLI may be NTLM only;
   `auth.trait` should consume `gsskit`'s authenticator trait instead of adding one; `diskkit::ByteSource` is synchronous with an
   infallible length, so the adapter belongs in the std crate with the length fixed at open.
+
+## Read in the fourteenth pass (2026-12-27)
+
+Earlier "read-only client" and "write paths not needed" statements in this file are superseded by decision D5: read-only by default,
+file writes explicitly enabled. The `codec.readonly` row suggested above became `cli.readonly`, and the codec is not restricted.
+
+- Read by me on 2026-12-25 and not recorded then: MS-SMB2 2.2.17, 2.2.18 (FLUSH), 2.2.21, 2.2.22 (WRITE), 3.2.4.7 (write),
+  3.2.4.16 (flush), 3.2.5.12 (write response).
+- The rest is from three read-only subagents on 2026-12-27, not re-read by me: MS-SMB2 3.2.5.10, 3.3.4.4, 3.3.5.9, 3.3.5.11 to
+  3.3.5.13, 3.3.5.15, MS-FSCC 2.3.48. The `cli.readonly` wording contradicted `pipe.io`; it now allows the pipe handle type to write.
+- Sibling projects, by source reading: `cryptokit` has every primitive needed (not run); its `AesCcm` alias has a 12-byte nonce where
+  SMB needs 11; `gsskit::Authenticator` exists and refuses delegation; no project covers ticket acquisition.
+- Open for the owner: delegation; where the `msrpckit` transport adapter over SMB lives, and who splits the byte stream into PDUs
+  (no crate implements it today); Kerberos ticket acquisition or an NTLM-only first CLI.
